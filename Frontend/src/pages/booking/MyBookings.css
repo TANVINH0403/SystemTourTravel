@@ -1,0 +1,23 @@
+.mybookings-page { padding: 2rem 0 3rem; }
+.status-tabs { display: flex; gap: 0.25rem; margin-bottom: 1.5rem; flex-wrap: wrap; background: var(--gray-100); padding: 0.25rem; border-radius: var(--radius-lg); width: fit-content; }
+.status-tab { padding: 0.5rem 1rem; font-size: 0.8125rem; font-weight: 500; border-radius: var(--radius-md); color: var(--gray-600); transition: all var(--transition-fast); }
+.status-tab.active { background: #fff; color: var(--primary-600); box-shadow: var(--shadow-sm); font-weight: 600; }
+
+.bookings-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.booking-item { padding: 1.25rem; border-radius: var(--radius-xl); }
+.booking-item:hover { transform: none; }
+.bi-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.bi-id { font-weight: 700; font-size: 0.875rem; color: var(--gray-500); }
+.bi-body { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.bi-info h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
+.bi-meta { display: flex; gap: 1rem; font-size: 0.8125rem; color: var(--gray-500); }
+.bi-meta span { display: flex; align-items: center; gap: 0.25rem; }
+.bi-price { font-size: 1.125rem; font-weight: 800; color: var(--accent-600); }
+.bi-actions { display: flex; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--gray-100); }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: var(--surface-overlay); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.modal-content { background: #fff; border-radius: var(--radius-xl); padding: 1.75rem; max-width: 480px; width: 100%; box-shadow: var(--shadow-xl); }
+.modal-content h3 { font-size: 1.125rem; font-weight: 700; }
+.form-textarea { width: 100%; padding: 0.75rem; border: 1.5px solid var(--gray-200); border-radius: var(--radius-lg); resize: vertical; outline: none; font-size: 0.875rem; }
+.form-textarea:focus { border-color: var(--primary-400); box-shadow: 0 0 0 3px rgba(52,144,252,0.12); }
