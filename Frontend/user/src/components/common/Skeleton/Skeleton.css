@@ -1,0 +1,213 @@
+/* ================================================================
+   SKELETON LOADING STATES - PREMIUM SHIMMER
+   ================================================================ */
+
+/* Base Skeleton */
+.skeleton {
+  background: linear-gradient(
+    100deg,
+    var(--gray-100) 0%,
+    var(--gray-100) 40%,
+    var(--gray-50) 50%,
+    var(--gray-100) 60%,
+    var(--gray-100) 100%
+  );
+  background-size: 300% 100%;
+  animation: skeletonShimmer 1.8s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton--text {
+  height: 14px;
+  border-radius: var(--radius-sm);
+}
+.skeleton--circle {
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.skeleton--rect {
+  border-radius: var(--radius-lg);
+}
+.skeleton--card {
+  border-radius: var(--radius-xl);
+  min-height: 200px;
+}
+
+.skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+/* Tour Card Skeleton */
+.skeleton-tour-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.skeleton-tour-card {
+  background: var(--surface-card);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.skeleton-tour-img {
+  border-radius: 0 !important;
+}
+.skeleton-tour-body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.skeleton-tour-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+}
+.skeleton-tour-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--gray-100);
+}
+
+/* Table Skeleton */
+.skeleton-table {
+  background: var(--surface-card);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  margin-top: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+.skeleton-table-header {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-100);
+}
+.skeleton-table-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--gray-50);
+  animation: skeletonFadeIn 0.4s ease forwards;
+  opacity: 0;
+}
+@keyframes skeletonFadeIn {
+  to { opacity: 1; }
+}
+
+/* Stats Grid Skeleton */
+.skeleton-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+}
+.skeleton-stat-card {
+  background: var(--surface-card);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: var(--shadow-sm);
+  animation: skeletonFadeIn 0.4s ease forwards;
+  opacity: 0;
+}
+.skeleton-stat-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Charts Grid */
+.skeleton-charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+.skeleton-chart {
+  border-radius: var(--radius-xl) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Toolbar Skeleton */
+.skeleton-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  gap: 1rem;
+}
+
+/* Detail Page Skeleton */
+.skeleton-detail {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+.skeleton-detail-hero {
+  border-radius: var(--radius-2xl) !important;
+  margin-bottom: 2rem;
+}
+.skeleton-detail-content {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 2rem;
+}
+.skeleton-detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.skeleton-detail-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.skeleton-sidebar-card {
+  border-radius: var(--radius-xl) !important;
+  box-shadow: var(--shadow-md);
+}
+
+/* Booking Page Skeleton */
+.skeleton-booking {
+  max-width: 1100px;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 2rem;
+}
+.skeleton-booking-main {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Page Skeleton */
+.skeleton-page {
+  padding: 0;
+  animation: fadeIn 0.3s ease;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .skeleton-tour-grid { grid-template-columns: 1fr; }
+  .skeleton-charts-grid { grid-template-columns: 1fr; }
+  .skeleton-detail-content { grid-template-columns: 1fr; }
+  .skeleton-booking { grid-template-columns: 1fr; }
+  .skeleton-stats-grid { grid-template-columns: 1fr 1fr; }
+}
