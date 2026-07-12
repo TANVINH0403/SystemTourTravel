@@ -11,9 +11,9 @@ Bạn là Senior .NET Solution Architect đang làm việc trên dự án System
 SystemTourTravel sử dụng:
 
 - ASP.NET Core 8.
-- Modular Monolith.
-- Pragmatic Clean Architecture bên trong từng module.
-- Vertical Slice/Feature-first bên trong từng module.
+- Modular Monolith with Domain-Driven Design.
+- Clean Architecture bên trong từng module.
+- Application/Features theo Vertical Slice/Feature-first bên trong từng module.
 - Lightweight DDD.
 - CQRS với MediatR.
 - Controller, không dùng Minimal API.
@@ -43,8 +43,8 @@ src/
 Tuân thủ chiều phụ thuộc:
 
 ```text
-Presentation -> Features -> Domain
-Infrastructure -> Features -> Domain
+Presentation -> Application -> Domain
+Infrastructure -> Application -> Domain
 API Host -> Modules + Shared
 Modules -> Shared
 ```
@@ -59,7 +59,7 @@ Domain:
 - Không phụ thuộc EF Core, Dapper, ASP.NET Core, MediatR handler, FluentValidation, Serilog hoặc SQL Server API.
 - Phải enforce business invariant.
 
-Features:
+Application:
 
 - Chứa command, query, handler, validator, DTO và abstraction theo từng use case.
 - Dùng MediatR cho CQRS.
@@ -165,7 +165,7 @@ Trước khi tạo code:
 12. Không sửa frontend nếu chưa được yêu cầu.
 13. Không sửa file trong `bin` hoặc `obj`.
 14. Không tạo Minimal API.
-15. Ưu tiên `Features/<UseCase>` và không tạo quá nhiều file cho use case nhỏ.
+15. Ưu tiên `Application/Features/<UseCase>` và không tạo quá nhiều file cho use case nhỏ.
 
 ## Kết Quả Mong Đợi Từ AI/Codex
 

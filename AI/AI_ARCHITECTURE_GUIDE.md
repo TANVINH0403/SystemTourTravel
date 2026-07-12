@@ -4,7 +4,7 @@
 
 Tài liệu này định nghĩa kiến trúc chuẩn của dự án SystemTourTravel để AI/Codex có thể tạo mã nguồn nhất quán, đúng cấu trúc và không phá vỡ ranh giới module.
 
-SystemTourTravel là hệ thống ASP.NET Core 8 theo mô hình Modular Monolith. Bên trong mỗi module áp dụng Pragmatic Clean Architecture kết hợp Vertical Slice/Feature-first, Lightweight DDD, CQRS với MediatR, Controller thay vì Minimal API, EF Core cho thao tác ghi, Dapper cho thao tác đọc, SQL Server, FluentValidation, Serilog và Swagger.
+SystemTourTravel là hệ thống ASP.NET Core 8 theo kiến trúc Modular Monolith with Domain-Driven Design. Bên trong mỗi module tổ chức theo Clean Architecture, Application/Features theo Vertical Slice/Feature-first, Lightweight DDD, CQRS với MediatR, Controller thay vì Minimal API, EF Core cho thao tác ghi, Dapper cho thao tác đọc, SQL Server, FluentValidation, Serilog và Swagger.
 
 Mục tiêu quan trọng nhất là code sạch, dễ tìm, dễ thay đổi và không tạo quá nhiều file/layer không cần thiết khi số lượng module tăng.
 
@@ -44,11 +44,13 @@ src/Modules/<TenModule>/
     Events/
     Enums/
     Rules/
-  Features/
-    <TenFeatureHoacUseCase>/
-      <UseCase>.cs
-      <UseCase>Validator.cs
-      <UseCase>Response.cs
+  Application/
+    Abstractions/
+    Features/
+      <TenFeatureHoacUseCase>/
+        <UseCase>.cs
+        <UseCase>Validator.cs
+        <UseCase>Response.cs
   Infrastructure/
     Persistence/
       <TenModule>DbContext.cs
@@ -67,7 +69,8 @@ src/Modules/<TenModule>/
 Với use case nhỏ, ưu tiên gom command/query, handler, validator và response trong một file feature để giảm số file:
 
 ```text
-Features/
+Application/
+  Features/
   CreateTour/
     CreateTour.cs
   GetTourById/
@@ -89,7 +92,7 @@ Chỉ tách thành nhiều file khi file quá dài, có nhiều response model, 
 
 Domain không được phụ thuộc ASP.NET Core, EF Core, Dapper, MediatR, FluentValidation, Serilog hoặc API đặc thù của SQL Server.
 
-Features định nghĩa use case và contract theo Vertical Slice. Feature có thể dùng MediatR, FluentValidation, DTO và interface cho persistence hoặc service bên ngoài. Feature không được phụ thuộc controller hoặc chi tiết triển khai EF Core.
+Application định nghĩa use case và contract theo Vertical Slice. `Application/Features` chứa command, query, handler, validator và DTO theo từng use case. `Application/Abstractions` chứa interface cho persistence hoặc service bên ngoài. Application không được phụ thuộc controller hoặc chi tiết triển khai EF Core.
 
 Infrastructure triển khai persistence, tích hợp bên ngoài, Dapper query, EF Core DbContext, repository khi cần và đăng ký service của module.
 
@@ -100,8 +103,8 @@ Presentation chứa controller và HTTP request/response model. Controller chỉ
 Chiều phụ thuộc hợp lệ:
 
 ```text
-Presentation -> Features -> Domain
-Infrastructure -> Features -> Domain
+Presentation -> Application -> Domain
+Infrastructure -> Application -> Domain
 API Host -> Modules + Shared
 Modules -> Shared
 ```
@@ -109,8 +112,8 @@ Modules -> Shared
 Quy tắc:
 
 - Domain không phụ thuộc Application, Infrastructure, Presentation, API hoặc framework bên ngoài.
-- Features chỉ phụ thuộc Domain và abstraction dùng chung.
-- Infrastructure phụ thuộc Features và Domain để triển khai contract.
+- Application chỉ phụ thuộc Domain và abstraction dùng chung.
+- Infrastructure phụ thuộc Application và Domain để triển khai contract.
 - Presentation phụ thuộc feature contract và MediatR.
 - Module không được gọi trực tiếp implementation nội bộ của module khác.
 - Giao tiếp liên module phải thông qua public contract, integration event, shared abstraction hoặc interface application-level rõ ràng.
@@ -169,7 +172,7 @@ Handler:
 
 Để dự án sạch khi module tăng nhiều, AI/Codex phải ưu tiên:
 
-- Tổ chức theo `Features/<UseCase>`.
+- Tổ chức theo `Application/Features/<UseCase>`.
 - Gom các type chỉ dùng riêng cho một use case vào cùng file nếu use case nhỏ.
 - Chỉ tạo folder con khi có nhiều use case cùng nhóm nghiệp vụ.
 - Chỉ tạo repository khi nó che giấu được logic persistence có ý nghĩa, không tạo repository cho mọi entity theo thói quen.

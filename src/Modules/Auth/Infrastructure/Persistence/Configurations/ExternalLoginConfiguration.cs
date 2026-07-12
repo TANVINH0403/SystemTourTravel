@@ -1,0 +1,44 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SystemTourTravel.Modules.Auth.Domain.Users;
+
+namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Configurations;
+
+public sealed class ExternalLoginConfiguration : IEntityTypeConfiguration<ExternalLogin>
+{
+    public void Configure(EntityTypeBuilder<ExternalLogin> builder)
+    {
+        builder.ToTable("ExternalLogins", "dbo");
+
+        builder.HasKey(externalLogin => externalLogin.Id);
+
+        builder.Property(externalLogin => externalLogin.Provider)
+            .HasMaxLength(50)
+            .IsUnicode(false)
+            .IsRequired();
+
+        builder.Property(externalLogin => externalLogin.ProviderUserId)
+            .HasMaxLength(255)
+            .IsUnicode(false)
+            .IsRequired();
+
+        builder.Property(externalLogin => externalLogin.ProviderEmail)
+            .HasMaxLength(255)
+            .IsUnicode(false);
+
+        builder.Property(externalLogin => externalLogin.ProviderEmailVerified)
+            .IsRequired();
+
+        builder.Property(externalLogin => externalLogin.CreatedAt)
+            .IsRequired();
+
+        builder.HasIndex(externalLogin => new { externalLogin.Provider, externalLogin.ProviderUserId })
+            .IsUnique();
+
+        builder.HasIndex(externalLogin => externalLogin.UserId);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(externalLogin => externalLogin.UserId);
+    }
+}

@@ -21,7 +21,7 @@ AI/Codex phải trả lời các câu hỏi:
 
 - Module nào sở hữu behavior này?
 - Đây là thao tác đọc, ghi hay cả hai?
-- Thay đổi thuộc Domain, Features, Infrastructure, Presentation, API host, SharedKernel hay BuildingBlocks?
+- Thay đổi thuộc Domain, Application/Features, Infrastructure, Presentation, API host, SharedKernel hay BuildingBlocks?
 - Pattern hiện có đã giải quyết việc này chưa?
 - Có thật sự cần abstraction mới không?
 - Ranh giới module có được giữ nguyên không?
@@ -35,7 +35,7 @@ Nếu chưa rõ, phải đọc thêm code. Chỉ hỏi người dùng khi quyế
 ## Quy Trình Làm Feature Ghi
 
 1. Thêm hoặc cập nhật domain model nếu có invariant nghiệp vụ thật sự.
-2. Thêm feature theo `Features/<UseCase>`.
+2. Thêm feature theo `Application/Features/<UseCase>`.
 3. Trong feature, thêm command, handler, validator và response/result model.
 4. Dùng EF Core theo pattern Infrastructure của module.
 5. Thêm hoặc cập nhật EF Core mapping và migration chỉ khi schema thay đổi.
@@ -45,7 +45,7 @@ Nếu chưa rõ, phải đọc thêm code. Chỉ hỏi người dùng khi quyế
 
 ## Quy Trình Làm Feature Đọc
 
-1. Thêm feature theo `Features/<UseCase>`.
+1. Thêm feature theo `Application/Features/<UseCase>`.
 2. Trong feature, thêm query, handler và DTO/read model.
 3. Dùng Dapper cho read path.
 4. Viết SQL rõ ràng và parameterized.
@@ -73,7 +73,7 @@ Nếu chưa rõ, phải đọc thêm code. Chỉ hỏi người dùng khi quyế
 
 Khi thêm use case mới:
 
-1. Mặc định tạo một folder `Features/<UseCase>`.
+1. Mặc định tạo một folder `Application/Features/<UseCase>`.
 2. Nếu use case nhỏ, gom command/query, handler, validator và response vào một file `<UseCase>.cs`.
 3. Nếu file vượt quá mức dễ đọc, tách validator/response/handler ra file riêng trong cùng folder use case.
 4. Không tạo abstraction trước khi có nhu cầu thật.

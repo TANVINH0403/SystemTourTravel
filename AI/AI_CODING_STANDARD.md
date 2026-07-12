@@ -2,7 +2,7 @@
 
 ## Mục Đích
 
-Tài liệu này quy định cách AI/Codex viết code cho SystemTourTravel. Dự án sử dụng ASP.NET Core 8, Modular Monolith, Pragmatic Clean Architecture trong từng module, Vertical Slice/Feature-first, CQRS với MediatR, EF Core cho ghi, Dapper cho đọc, SQL Server, FluentValidation, Serilog, Swagger và Controller.
+Tài liệu này quy định cách AI/Codex viết code cho SystemTourTravel. Dự án sử dụng ASP.NET Core 8, Modular Monolith with Domain-Driven Design, Clean Architecture trong từng module, Application/Features theo Vertical Slice/Feature-first, CQRS với MediatR, EF Core cho ghi, Dapper cho đọc, SQL Server, FluentValidation, Serilog, Swagger và Controller.
 
 ## Quy Tắc C# Chung
 
@@ -23,14 +23,16 @@ Namespace phải khớp module và layer:
 
 ```text
 SystemTourTravel.Modules.<TenModule>.Domain
-SystemTourTravel.Modules.<TenModule>.Features
+SystemTourTravel.Modules.<TenModule>.Application
+SystemTourTravel.Modules.<TenModule>.Application.Features
 SystemTourTravel.Modules.<TenModule>.Infrastructure
 SystemTourTravel.Modules.<TenModule>.Presentation
 ```
 
 Quy ước folder:
 
-- `Features/<UseCase>` cho command/query, handler, validator và DTO của một use case.
+- `Application/Features/<UseCase>` cho command/query, handler, validator và DTO của một use case.
+- `Application/Abstractions` cho interface mà Infrastructure triển khai.
 - `Domain` cho business rule thật sự.
 - `Infrastructure` cho EF Core, Dapper, SQL Server và integration.
 - `Presentation` cho controller và HTTP model.
@@ -45,8 +47,8 @@ Không tạo cây folder `Commands/Queries/Handlers/Validators/DTOs` cho mọi m
 Chiều phụ thuộc bắt buộc:
 
 ```text
-Presentation -> Features -> Domain
-Infrastructure -> Features -> Domain
+Presentation -> Application -> Domain
+Infrastructure -> Application -> Domain
 ```
 
 Không tham chiếu Infrastructure từ Domain hoặc Application, trừ điểm composition/registration phù hợp.
@@ -80,7 +82,7 @@ Domain invariant không được chỉ dựa vào validator. Constructor và met
 
 ## Code Features
 
-Features định nghĩa use case và contract theo Vertical Slice.
+Application/Features định nghĩa use case và contract theo Vertical Slice.
 
 Quy tắc:
 
@@ -238,7 +240,7 @@ Trước khi viết code, AI/Codex phải:
 - Đọc file hiện có ở khu vực cần sửa.
 - Tái sử dụng pattern, tên và abstraction hiện có.
 - Xác định type mới thuộc layer nào.
-- Ưu tiên `Features/<UseCase>` thay vì tách nhiều folder theo technical role.
+- Ưu tiên `Application/Features/<UseCase>` thay vì tách nhiều folder theo technical role.
 - Không tạo file riêng cho mọi type nếu type chỉ phục vụ một use case nhỏ.
 - Đảm bảo code có thể compile.
 - Không thay đổi public contract nếu chưa được yêu cầu.
