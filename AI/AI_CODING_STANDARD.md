@@ -26,6 +26,17 @@ SystemTourTravel.Modules.<TenModule>.Domain
 SystemTourTravel.Modules.<TenModule>.Application
 SystemTourTravel.Modules.<TenModule>.Application.Features
 SystemTourTravel.Modules.<TenModule>.Infrastructure
+SystemTourTravel.Modules.<TenModule>.Contracts
+SystemTourTravel.Modules.<TenModule>.Presentation
+```
+
+Mỗi layer chính của module là một class library riêng:
+
+```text
+SystemTourTravel.Modules.<TenModule>.Domain
+SystemTourTravel.Modules.<TenModule>.Application
+SystemTourTravel.Modules.<TenModule>.Infrastructure
+SystemTourTravel.Modules.<TenModule>.Contracts
 SystemTourTravel.Modules.<TenModule>.Presentation
 ```
 
@@ -35,6 +46,7 @@ Quy ước folder:
 - `Application/Abstractions` cho interface mà Infrastructure triển khai.
 - `Domain` cho business rule thật sự.
 - `Infrastructure` cho EF Core, Dapper, SQL Server và integration.
+- `Contracts` cho public contract và integration event được module khác dùng.
 - `Presentation` cho controller và HTTP model.
 - `Requests` cho HTTP request model.
 - `Configurations` cho EF Core entity configuration.
@@ -49,9 +61,12 @@ Chiều phụ thuộc bắt buộc:
 ```text
 Presentation -> Application -> Domain
 Infrastructure -> Application -> Domain
+API Host -> Presentation + Infrastructure
 ```
 
 Không tham chiếu Infrastructure từ Domain hoặc Application, trừ điểm composition/registration phù hợp.
+
+Không để Presentation tham chiếu Infrastructure. API host là composition root, được phép tham chiếu Infrastructure để đăng ký module.
 
 Không tham chiếu class nội bộ của module khác. Nếu cần dữ liệu hoặc hành động từ module khác, dùng public contract hoặc integration pattern rõ ràng.
 

@@ -6,7 +6,7 @@ Tài liệu này định nghĩa kiến trúc chuẩn của dự án SystemTourTr
 
 SystemTourTravel là hệ thống ASP.NET Core 8 theo kiến trúc Modular Monolith with Domain-Driven Design. Bên trong mỗi module tổ chức theo Clean Architecture, Application/Features theo Vertical Slice/Feature-first, Lightweight DDD, CQRS với MediatR, Controller thay vì Minimal API, EF Core cho thao tác ghi, Dapper cho thao tác đọc, SQL Server, FluentValidation, Serilog và Swagger.
 
-Mục tiêu quan trọng nhất là code sạch, dễ tìm, dễ thay đổi và không tạo quá nhiều file/layer không cần thiết khi số lượng module tăng.
+Mục tiêu quan trọng nhất là code sạch, dễ tìm, dễ thay đổi và có ranh giới thật giữa các layer bằng project/class library.
 
 ## Cấu Trúc Tổng Quan
 
@@ -26,7 +26,7 @@ SystemTourTravel/
 
 `SystemTourTravel.Api` là ứng dụng host. Dự án này chịu trách nhiệm cấu hình startup, middleware, Swagger, Serilog, xác thực, phân quyền, đăng ký module, phát hiện controller và các vấn đề HTTP dùng chung.
 
-`src/Modules/<TenModule>` chứa chức năng nghiệp vụ độc lập. Mỗi module sở hữu use case, domain model, persistence mapping, read model và endpoint HTTP của chính nó. Bên trong module, code được tổ chức theo feature/use case để tránh phải nhảy qua nhiều folder khi sửa một chức năng.
+`src/Modules/<TenModule>` chứa chức năng nghiệp vụ độc lập. Mỗi module được tách thành nhiều class library để compiler kiểm soát chiều phụ thuộc: `Domain`, `Application`, `Infrastructure`, `Contracts` và khi cần HTTP endpoint thì có thêm `Presentation`. Bên trong `Application`, code được tổ chức theo feature/use case để tránh phải nhảy qua nhiều folder khi sửa một chức năng.
 
 `src/Shared/SystemTourTravel.SharedKernel` chứa các thành phần domain nhỏ, ổn định và thật sự dùng chung bởi nhiều module, ví dụ base entity, value object helper, domain event abstraction hoặc result/error contract dùng chung.
 
@@ -38,20 +38,23 @@ Module mới nên theo cấu trúc sau, trừ khi module hiện tại đã có q
 
 ```text
 src/Modules/<TenModule>/
-  Domain/
+  SystemTourTravel.Modules.<TenModule>.Domain/
+    SystemTourTravel.Modules.<TenModule>.Domain.csproj
     Entities/
     ValueObjects/
     Events/
     Enums/
     Rules/
-  Application/
+  SystemTourTravel.Modules.<TenModule>.Application/
+    SystemTourTravel.Modules.<TenModule>.Application.csproj
     Abstractions/
     Features/
       <TenFeatureHoacUseCase>/
         <UseCase>.cs
         <UseCase>Validator.cs
         <UseCase>Response.cs
-  Infrastructure/
+  SystemTourTravel.Modules.<TenModule>.Infrastructure/
+    SystemTourTravel.Modules.<TenModule>.Infrastructure.csproj
     Persistence/
       <TenModule>DbContext.cs
       Configurations/
@@ -60,7 +63,10 @@ src/Modules/<TenModule>/
     Repositories/
     Services/
     DependencyInjection.cs
-  Presentation/
+  SystemTourTravel.Modules.<TenModule>.Contracts/
+    SystemTourTravel.Modules.<TenModule>.Contracts.csproj
+  SystemTourTravel.Modules.<TenModule>.Presentation/
+    SystemTourTravel.Modules.<TenModule>.Presentation.csproj
     Controllers/
     Requests/
     Responses/
@@ -69,14 +75,14 @@ src/Modules/<TenModule>/
 Với use case nhỏ, ưu tiên gom command/query, handler, validator và response trong một file feature để giảm số file:
 
 ```text
-Application/
+SystemTourTravel.Modules.<TenModule>.Application/
   Features/
-  CreateTour/
-    CreateTour.cs
-  GetTourById/
-    GetTourById.cs
-  SearchTours/
-    SearchTours.cs
+    CreateTour/
+      CreateTour.cs
+    GetTourById/
+      GetTourById.cs
+    SearchTours/
+      SearchTours.cs
 ```
 
 Trong một file feature nhỏ có thể chứa:
@@ -105,7 +111,7 @@ Chiều phụ thuộc hợp lệ:
 ```text
 Presentation -> Application -> Domain
 Infrastructure -> Application -> Domain
-API Host -> Modules + Shared
+API Host -> Presentation + Infrastructure + Shared
 Modules -> Shared
 ```
 
@@ -115,6 +121,7 @@ Quy tắc:
 - Application chỉ phụ thuộc Domain và abstraction dùng chung.
 - Infrastructure phụ thuộc Application và Domain để triển khai contract.
 - Presentation phụ thuộc feature contract và MediatR.
+- Contracts không phụ thuộc Infrastructure hoặc Presentation; chỉ chứa public contract/integration event ổn định.
 - Module không được gọi trực tiếp implementation nội bộ của module khác.
 - Giao tiếp liên module phải thông qua public contract, integration event, shared abstraction hoặc interface application-level rõ ràng.
 - SharedKernel phải nhỏ và ổn định. Không đặt business concept riêng của một module vào đây.

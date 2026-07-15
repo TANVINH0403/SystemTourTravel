@@ -33,6 +33,11 @@ src/
   SystemTourTravel.Api/
   Modules/
     <TenModule>/
+      SystemTourTravel.Modules.<TenModule>.Domain/
+      SystemTourTravel.Modules.<TenModule>.Application/
+      SystemTourTravel.Modules.<TenModule>.Infrastructure/
+      SystemTourTravel.Modules.<TenModule>.Contracts/
+      SystemTourTravel.Modules.<TenModule>.Presentation/
   Shared/
     SystemTourTravel.SharedKernel/
     SystemTourTravel.BuildingBlocks/
@@ -45,7 +50,7 @@ Tuân thủ chiều phụ thuộc:
 ```text
 Presentation -> Application -> Domain
 Infrastructure -> Application -> Domain
-API Host -> Modules + Shared
+API Host -> Presentation + Infrastructure + Shared
 Modules -> Shared
 ```
 
@@ -78,6 +83,11 @@ Presentation:
 - Chứa controller, HTTP request và HTTP response.
 - Controller mỏng và dùng `IMediator`.
 - Controller không dùng trực tiếp DbContext, Dapper, repository hoặc domain service.
+
+Contracts:
+
+- Chứa public contract và integration event ổn định cho giao tiếp liên module.
+- Không phụ thuộc Infrastructure hoặc Presentation.
 
 ## Quy Tắc EF Core Và Dapper
 
