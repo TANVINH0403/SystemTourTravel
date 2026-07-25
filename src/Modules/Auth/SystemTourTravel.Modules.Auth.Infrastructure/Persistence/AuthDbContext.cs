@@ -5,7 +5,7 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions;
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence;
 
 public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options)
-    : DbContext(options), IAuthDbContext
+    : DbContext(options), IUnitOfWork
 {
     public DbSet<User> Users => Set<User>();
 
