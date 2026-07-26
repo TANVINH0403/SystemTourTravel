@@ -104,6 +104,26 @@ ALTER TABLE dbo.UserRoles
 ADD CONSTRAINT DF_UserRoles_Create_At DEFAULT (SYSUTCDATETIME()) FOR Create_At;
 GO
 
+CREATE TABLE dbo.UserPermissions
+(
+    UserId UNIQUEIDENTIFIER NOT NULL,
+    PermissionId INT NOT NULL,
+    Create_At DATETIME2(0) NOT NULL,
+
+    CONSTRAINT PK_UserPermissions PRIMARY KEY (UserId, PermissionId),
+
+    CONSTRAINT FK_UserPermissions_Users FOREIGN KEY (UserId)
+        REFERENCES dbo.Users(Id),
+
+    CONSTRAINT FK_UserPermissions_Permissions FOREIGN KEY (PermissionId)
+        REFERENCES dbo.Permissions(Id)
+);
+GO
+
+ALTER TABLE dbo.UserPermissions
+ADD CONSTRAINT DF_UserPermissions_Create_At DEFAULT (SYSUTCDATETIME()) FOR Create_At;
+GO
+
 CREATE TABLE dbo.ExternalLogins
 (
     Id UNIQUEIDENTIFIER NOT NULL,

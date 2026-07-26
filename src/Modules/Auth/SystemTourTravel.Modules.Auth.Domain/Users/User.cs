@@ -18,6 +18,23 @@ public sealed class User
         IsDeleted = false;
     }
 
+    private User(
+        Guid id,
+        string email,
+        string? phoneNumber,
+        DateTime createdAt,
+        bool emailVerified,
+        UserStatus status)
+    {
+        Id = id;
+        Email = email;
+        EmailVerified = emailVerified;
+        PhoneNumber = phoneNumber;
+        Status = status;
+        CreatedAt = createdAt;
+        IsDeleted = false;
+    }
+
     public Guid Id { get; private set; }
 
     public string Email { get; private set; } = string.Empty;
@@ -53,6 +70,22 @@ public sealed class User
         return new User(Guid.NewGuid(), email.Trim().ToLowerInvariant(), passwordHash, phoneNumber, utcNow);
     }
 
+    public static User RegisterExternal(string email, string? phoneNumber, DateTime utcNow)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new ArgumentException("Email is required.", nameof(email));
+        }
+
+        return new User(
+            Guid.NewGuid(),
+            email.Trim().ToLowerInvariant(),
+            phoneNumber,
+            utcNow,
+            emailVerified: true,
+            UserStatus.Active);
+    }
+
     public void ConfirmEmail(DateTime utcNow)
     {
         if (IsDeleted)
@@ -63,5 +96,18 @@ public sealed class User
         EmailVerified = true;
         Status = UserStatus.Active;
         UpdatedAt = utcNow;
+    }
+
+    public bool CanSignInWithPassword()
+    {
+        return CanSignIn()
+            && !string.IsNullOrWhiteSpace(PasswordHash);
+    }
+
+    public bool CanSignIn()
+    {
+        return !IsDeleted
+            && EmailVerified
+            && Status == UserStatus.Active;
     }
 }

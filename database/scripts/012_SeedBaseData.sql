@@ -22,25 +22,41 @@ BEGIN
 END
 GO
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Permissions WHERE Code = 'AUTH_USER_READ')
-BEGIN
-    INSERT INTO dbo.Permissions (Code, Name, [Group], Description)
-    VALUES ('AUTH_USER_READ', N'Xem tai khoan', 'AUTH', N'Cho phep xem thong tin tai khoan nguoi dung');
-END
-GO
+DECLARE @Permissions TABLE
+(
+    Code VARCHAR(50) NOT NULL,
+    Name NVARCHAR(100) NOT NULL,
+    [Group] VARCHAR(50) NOT NULL,
+    Description NVARCHAR(255) NULL
+);
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Permissions WHERE Code = 'AUTH_USER_MANAGE')
-BEGIN
-    INSERT INTO dbo.Permissions (Code, Name, [Group], Description)
-    VALUES ('AUTH_USER_MANAGE', N'Quan ly tai khoan', 'AUTH', N'Cho phep khoa, mo khoa va quan ly tai khoan');
-END
-GO
+INSERT INTO @Permissions (Code, Name, [Group], Description)
+VALUES
+    ('AUTH_USER_READ', N'Xem tai khoan', 'AUTH', N'Cho phep xem thong tin tai khoan nguoi dung'),
+    ('AUTH_USER_MANAGE', N'Quan ly tai khoan', 'AUTH', N'Cho phep khoa, mo khoa, gan vai tro va gan quyen cho tai khoan'),
+    ('AUTH_ROLE_MANAGE', N'Quan ly vai tro', 'AUTH', N'Cho phep quan ly vai tro va quyen'),
+    ('DASHBOARD_READ', N'Xem dashboard', 'DASHBOARD', N'Cho phep xem dashboard quan tri'),
+    ('TOUR_READ', N'Xem tour', 'TOUR', N'Cho phep xem du lieu tour'),
+    ('TOUR_MANAGE', N'Quan ly tour', 'TOUR', N'Cho phep tao, cap nhat va quan ly tour'),
+    ('BOOKING_READ', N'Xem dat cho', 'BOOKING', N'Cho phep xem thong tin dat cho'),
+    ('BOOKING_MANAGE', N'Quan ly dat cho', 'BOOKING', N'Cho phep cap nhat va xu ly dat cho'),
+    ('CUSTOMER_READ', N'Xem khach hang', 'CUSTOMER', N'Cho phep xem thong tin khach hang'),
+    ('CUSTOMER_MANAGE', N'Quan ly khach hang', 'CUSTOMER', N'Cho phep cap nhat va quan ly khach hang'),
+    ('PAYMENT_READ', N'Xem thanh toan', 'PAYMENT', N'Cho phep xem giao dich thanh toan'),
+    ('PAYMENT_MANAGE', N'Quan ly thanh toan', 'PAYMENT', N'Cho phep xu ly va quan ly thanh toan'),
+    ('REFUND_READ', N'Xem hoan tien', 'REFUND', N'Cho phep xem yeu cau hoan tien'),
+    ('REFUND_MANAGE', N'Quan ly hoan tien', 'REFUND', N'Cho phep xu ly yeu cau hoan tien'),
+    ('PROMOTION_READ', N'Xem khuyen mai', 'PROMOTION', N'Cho phep xem chuong trinh khuyen mai'),
+    ('PROMOTION_MANAGE', N'Quan ly khuyen mai', 'PROMOTION', N'Cho phep tao, cap nhat va quan ly khuyen mai');
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Permissions WHERE Code = 'AUTH_ROLE_MANAGE')
-BEGIN
-    INSERT INTO dbo.Permissions (Code, Name, [Group], Description)
-    VALUES ('AUTH_ROLE_MANAGE', N'Quan ly vai tro', 'AUTH', N'Cho phep quan ly vai tro va quyen');
-END
+INSERT INTO dbo.Permissions (Code, Name, [Group], Description)
+SELECT p.Code, p.Name, p.[Group], p.Description
+FROM @Permissions p
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.Permissions existing
+    WHERE existing.Code = p.Code
+);
 GO
 
 INSERT INTO dbo.RolePermissions (RoleId, PermissionId)
@@ -48,7 +64,29 @@ SELECT r.Id, p.Id
 FROM dbo.Roles r
 CROSS JOIN dbo.Permissions p
 WHERE r.Code = 'ADMIN'
-  AND p.Code IN ('AUTH_USER_READ', 'AUTH_USER_MANAGE', 'AUTH_ROLE_MANAGE')
+  AND NOT EXISTS (
+      SELECT 1
+      FROM dbo.RolePermissions rp
+      WHERE rp.RoleId = r.Id
+        AND rp.PermissionId = p.Id
+  );
+GO
+
+INSERT INTO dbo.RolePermissions (RoleId, PermissionId)
+SELECT r.Id, p.Id
+FROM dbo.Roles r
+CROSS JOIN dbo.Permissions p
+WHERE r.Code = 'STAFF'
+  AND p.Code IN (
+      'DASHBOARD_READ',
+      'TOUR_READ',
+      'BOOKING_READ',
+      'BOOKING_MANAGE',
+      'CUSTOMER_READ',
+      'PAYMENT_READ',
+      'REFUND_READ',
+      'PROMOTION_READ'
+  )
   AND NOT EXISTS (
       SELECT 1
       FROM dbo.RolePermissions rp

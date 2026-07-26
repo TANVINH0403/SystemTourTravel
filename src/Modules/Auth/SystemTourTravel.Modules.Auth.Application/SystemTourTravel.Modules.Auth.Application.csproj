@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SystemTourTravel.Modules.Auth.Domain\SystemTourTravel.Modules.Auth.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SystemTourTravel.BuildingBlocks\SystemTourTravel.BuildingBlocks.csproj" />
   </ItemGroup>
 
 </Project>

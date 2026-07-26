@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SystemTourTravel.Modules.Auth.Domain.Users;
-using SystemTourTravel.Modules.Auth.Application.Abstractions;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence;
 
@@ -18,6 +18,8 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options)
     public DbSet<Permission> Permissions => Set<Permission>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
 
     public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
 

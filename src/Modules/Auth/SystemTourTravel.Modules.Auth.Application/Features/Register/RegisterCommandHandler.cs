@@ -1,5 +1,13 @@
 using MediatR;
-using SystemTourTravel.Modules.Auth.Application.Abstractions;
+using SystemTourTravel.BuildingBlocks.Results;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.Register;
@@ -13,12 +21,11 @@ public sealed class RegisterCommandHandler(
     IPasswordHasher passwordHasher,
     IOtpCodeGenerator otpCodeGenerator,
     IOtpHasher otpHasher,
-    IEmailVerificationSender emailVerificationSender)
-    : IRequestHandler<RegisterCommand, RegisterResult>
+    IEmailVerificationSender emailVerificationSender,
+    IAuthMonitoringService authMonitoringService)
+    : IRequestHandler<RegisterCommand, Result<RegisterResponse>>
 {
-    private const string CustomerRoleCode = "CUSTOMER";
-
-    public async Task<RegisterResult> Handle(RegisterCommand command, CancellationToken cancellationToken)
+    public async Task<Result<RegisterResponse>> Handle(RegisterCommand command, CancellationToken cancellationToken)
     {
         var email = command.Email.Trim().ToLowerInvariant();
 
@@ -26,14 +33,14 @@ public sealed class RegisterCommandHandler(
 
         if (emailExists)
         {
-            return RegisterResult.Failure("EmailAlreadyExists", "Email already exists.");
+            return Result<RegisterResponse>.Failure("EmailAlreadyExists", "Email already exists.");
         }
 
-        var customerRole = await roleRepository.GetByCodeAsync(CustomerRoleCode, cancellationToken);
+        var customerRole = await roleRepository.GetByCodeAsync(AuthRoleCodes.Customer, cancellationToken);
 
         if (customerRole is null)
         {
-            return RegisterResult.Failure("DefaultRoleMissing", "Default customer role is not configured.");
+            return Result<RegisterResponse>.Failure("DefaultRoleMissing", "Default customer role is not configured.");
         }
 
         var utcNow = DateTime.UtcNow;
@@ -50,7 +57,8 @@ public sealed class RegisterCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await emailVerificationSender.SendRegisterOtpAsync(email, otpCode, cancellationToken);
+        authMonitoringService.RecordOtpRequested(email, "REGISTER");
 
-        return RegisterResult.Success(new RegisterResponse(user.Id, user.Email, otpExpiresAt));
+        return Result<RegisterResponse>.Success(new RegisterResponse(user.Id, user.Email, otpExpiresAt));
     }
 }

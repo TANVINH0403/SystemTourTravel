@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Logging;
-using SystemTourTravel.Modules.Auth.Application.Abstractions;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Emails;
 

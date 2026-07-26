@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using SystemTourTravel.Modules.Auth.Application.Abstractions;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Otp;
 
