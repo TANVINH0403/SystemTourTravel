@@ -1,6 +1,6 @@
-using System.Net.Sockets;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using StackExchange.Redis;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.HealthChecks;
 
@@ -19,11 +19,9 @@ public sealed class RedisTcpHealthCheck(IOptions<RedisOptions> options) : IHealt
 
         try
         {
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(_options.TimeoutSeconds));
-
-            using var tcpClient = new TcpClient();
-            await tcpClient.ConnectAsync(_options.Host, _options.Port, timeoutCts.Token);
+            using var connection = await ConnectionMultiplexer.ConnectAsync(
+                RedisConnectionConfiguration.Create(_options));
+            await connection.GetDatabase().PingAsync();
 
             return HealthCheckResult.Healthy("Redis endpoint is reachable.");
         }

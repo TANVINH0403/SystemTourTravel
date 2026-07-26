@@ -46,6 +46,24 @@ public sealed class UserOtp
         return new UserOtp(Guid.NewGuid(), userId, "REGISTER", email.Trim().ToLowerInvariant(), codeHash, expiresAt, utcNow);
     }
 
+    public static UserOtp Restore(
+        Guid id,
+        Guid? userId,
+        string purpose,
+        string email,
+        string codeHash,
+        DateTime expiresAt,
+        DateTime? usedAt,
+        int attemptCount,
+        DateTime createdAt)
+    {
+        return new UserOtp(id, userId, purpose, email, codeHash, expiresAt, createdAt)
+        {
+            UsedAt = usedAt,
+            AttemptCount = attemptCount
+        };
+    }
+
     public void MarkUsed(DateTime utcNow)
     {
         UsedAt = utcNow;

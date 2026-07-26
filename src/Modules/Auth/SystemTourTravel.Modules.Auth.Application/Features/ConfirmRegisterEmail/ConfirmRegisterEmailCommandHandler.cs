@@ -32,7 +32,7 @@ public sealed class ConfirmRegisterEmailCommandHandler(
 
         if (!otpHasher.Verify(command.OtpCode, otp.CodeHash))
         {
-            otp.IncreaseAttempt();
+            await userOtpRepository.IncreaseAttemptAsync(otp, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             authMonitoringService.RecordSuspiciousLogin(email, "register_otp_verify_failed");
 
@@ -52,7 +52,7 @@ public sealed class ConfirmRegisterEmailCommandHandler(
         }
 
         user.ConfirmEmail(utcNow);
-        otp.MarkUsed(utcNow);
+        await userOtpRepository.MarkUsedAsync(otp, utcNow, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

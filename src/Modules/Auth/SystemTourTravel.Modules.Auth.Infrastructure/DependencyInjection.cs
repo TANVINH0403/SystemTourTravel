@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using StackExchange.Redis;
 using System.Text;
 using SystemTourTravel.BuildingBlocks.Validation;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
@@ -45,6 +46,8 @@ public static class DependencyInjection
         services.Configure<SmtpEmailOptions>(configuration.GetSection(SmtpEmailOptions.SectionName));
         services.Configure<GoogleAuthOptions>(configuration.GetSection(GoogleAuthOptions.SectionName));
         services.Configure<RedisOptions>(configuration.GetSection(RedisOptions.SectionName));
+        var redisOptions = configuration.GetSection(RedisOptions.SectionName).Get<RedisOptions>()
+            ?? new RedisOptions();
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
             ?? throw new InvalidOperationException("JWT settings are not configured.");
@@ -100,7 +103,17 @@ public static class DependencyInjection
         services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
         services.AddScoped<IUserRoleRepository, UserRoleRepository>();
         services.AddScoped<IUserPermissionRepository, UserPermissionRepository>();
-        services.AddScoped<IUserOtpRepository, UserOtpRepository>();
+        if (redisOptions.Enabled)
+        {
+            ValidateRedisOptions(redisOptions);
+            services.AddSingleton<IConnectionMultiplexer>(
+                _ => ConnectionMultiplexer.Connect(RedisConnectionConfiguration.Create(redisOptions)));
+            services.AddScoped<IUserOtpRepository, RedisUserOtpRepository>();
+        }
+        else
+        {
+            services.AddScoped<IUserOtpRepository, UserOtpRepository>();
+        }
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
         services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
@@ -161,6 +174,32 @@ public static class DependencyInjection
         if (options.TimeoutSeconds <= 0)
         {
             throw new InvalidOperationException("SMTP timeout must be greater than zero.");
+        }
+    }
+
+    private static void ValidateRedisOptions(RedisOptions options)
+    {
+        if (string.IsNullOrWhiteSpace(options.ConnectionString))
+        {
+            if (string.IsNullOrWhiteSpace(options.Host))
+            {
+                throw new InvalidOperationException("Redis host is not configured.");
+            }
+
+            if (options.Port <= 0)
+            {
+                throw new InvalidOperationException("Redis port must be greater than zero.");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(options.KeyPrefix))
+        {
+            throw new InvalidOperationException("Redis key prefix is not configured.");
+        }
+
+        if (options.TimeoutSeconds <= 0)
+        {
+            throw new InvalidOperationException("Redis timeout must be greater than zero.");
         }
     }
 }

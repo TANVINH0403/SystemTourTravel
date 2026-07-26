@@ -17,8 +17,21 @@ public sealed class UserOtpRepository(AuthDbContext dbContext) : IUserOtpReposit
             .FirstOrDefaultAsync(cancellationToken);
     }
 
-    public void Add(UserOtp userOtp)
+    public Task AddAsync(UserOtp userOtp, CancellationToken cancellationToken)
     {
         dbContext.UserOtps.Add(userOtp);
+        return Task.CompletedTask;
+    }
+
+    public Task IncreaseAttemptAsync(UserOtp userOtp, CancellationToken cancellationToken)
+    {
+        userOtp.IncreaseAttempt();
+        return Task.CompletedTask;
+    }
+
+    public Task MarkUsedAsync(UserOtp userOtp, DateTime utcNow, CancellationToken cancellationToken)
+    {
+        userOtp.MarkUsed(utcNow);
+        return Task.CompletedTask;
     }
 }

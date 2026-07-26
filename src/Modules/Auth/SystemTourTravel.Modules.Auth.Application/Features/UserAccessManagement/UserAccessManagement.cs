@@ -176,6 +176,13 @@ public sealed class AssignUserRolesCommandHandler(
             return Result<UserRolesResponse>.Failure("RoleNotFound", "One or more roles were not found.");
         }
 
+        if (roles.Any(role => role.Code == AuthRoleCodes.Admin))
+        {
+            return Result<UserRolesResponse>.Failure(
+                "AdminRoleNotAssignable",
+                "Admin role can only be assigned by seed data.");
+        }
+
         var existingUserRoles = await userRoleRepository.GetByUserIdAsync(user.Id, cancellationToken);
         userRoleRepository.RemoveRange(existingUserRoles);
 

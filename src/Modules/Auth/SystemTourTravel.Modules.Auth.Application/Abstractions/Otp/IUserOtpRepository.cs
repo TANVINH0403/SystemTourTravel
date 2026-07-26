@@ -6,5 +6,9 @@ public interface IUserOtpRepository
 {
     Task<UserOtp?> GetLatestUnusedRegisterOtpByEmailAsync(string email, CancellationToken cancellationToken);
 
-    void Add(UserOtp userOtp);
+    Task AddAsync(UserOtp userOtp, CancellationToken cancellationToken);
+
+    Task IncreaseAttemptAsync(UserOtp userOtp, CancellationToken cancellationToken);
+
+    Task MarkUsedAsync(UserOtp userOtp, DateTime utcNow, CancellationToken cancellationToken);
 }
