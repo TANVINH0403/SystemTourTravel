@@ -14,9 +14,20 @@ using SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
 
 [ApiController]
-[Route("api/auth")]
+[Route("api/v1/auth")]
 public sealed class AuthController(IMediator mediator) : ControllerBase
 {
+    [HttpGet("version")]
+    [ProducesResponseType(typeof(AuthModuleVersionResponse), StatusCodes.Status200OK)]
+    public ActionResult<AuthModuleVersionResponse> GetVersion()
+    {
+        return Ok(new AuthModuleVersionResponse(
+            AuthModuleVersion.Module,
+            AuthModuleVersion.Version,
+            AuthModuleVersion.ReleasedAt,
+            AuthModuleVersion.Capabilities));
+    }
+
     [HttpPost("login")]
     [EnableRateLimiting("auth-login")]
     [ProducesResponseType(typeof(AuthTokenResponse), StatusCodes.Status200OK)]

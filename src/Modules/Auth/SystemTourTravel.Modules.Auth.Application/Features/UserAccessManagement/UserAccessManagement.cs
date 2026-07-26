@@ -31,7 +31,9 @@ public sealed class CreateStaffAccountCommandValidator : AbstractValidator<Creat
         RuleFor(command => command.Email)
             .NotEmpty()
             .MaximumLength(255)
-            .EmailAddress();
+            .EmailAddress()
+            .Must(AuthEmailRules.IsStaffEmail)
+            .WithMessage($"Staff email must use {AuthEmailRules.StaffDomain} domain.");
 
         RuleFor(command => command.Password)
             .NotEmpty()

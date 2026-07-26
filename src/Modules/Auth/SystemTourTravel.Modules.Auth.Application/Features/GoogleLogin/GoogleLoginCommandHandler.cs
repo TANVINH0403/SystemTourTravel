@@ -45,6 +45,12 @@ public sealed class GoogleLoginCommandHandler(
             return Result<AuthTokenResponse>.Failure("GoogleEmailNotVerified", "Google email is not verified.");
         }
 
+        if (!AuthEmailRules.IsCustomerEmail(googleIdentity.Email))
+        {
+            authMonitoringService.RecordSuspiciousLogin(googleIdentity.Email, "google_email_domain_not_allowed");
+            return Result<AuthTokenResponse>.Failure("EmailDomainNotAllowed", $"Customer email must use {AuthEmailRules.CustomerDomain} domain.");
+        }
+
         var externalLogin = await externalLoginRepository.GetByProviderAsync(
             GoogleProvider,
             googleIdentity.Subject,

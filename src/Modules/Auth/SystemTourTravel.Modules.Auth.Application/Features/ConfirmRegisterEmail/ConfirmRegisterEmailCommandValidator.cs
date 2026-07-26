@@ -1,4 +1,5 @@
 using FluentValidation;
+using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.ConfirmRegisterEmail;
 
@@ -9,7 +10,9 @@ public sealed class ConfirmRegisterEmailCommandValidator : AbstractValidator<Con
         RuleFor(command => command.Email)
             .NotEmpty()
             .MaximumLength(255)
-            .EmailAddress();
+            .EmailAddress()
+            .Must(AuthEmailRules.IsCustomerEmail)
+            .WithMessage($"Customer email must use {AuthEmailRules.CustomerDomain} domain.");
 
         RuleFor(command => command.OtpCode)
             .NotEmpty()

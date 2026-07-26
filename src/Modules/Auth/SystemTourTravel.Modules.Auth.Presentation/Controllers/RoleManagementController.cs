@@ -9,7 +9,7 @@ using SystemTourTravel.Modules.Auth.Presentation.Requests.RoleManagement;
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
 
 [ApiController]
-[Route("api/auth/roles")]
+[Route("api/v1/auth/roles")]
 [HasPermission(AuthPermissionCodes.ManageRoles)]
 public sealed class RoleManagementController(IMediator mediator) : ControllerBase
 {

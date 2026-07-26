@@ -1,4 +1,5 @@
 using FluentValidation;
+using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.Login;
 
@@ -9,7 +10,9 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
         RuleFor(command => command.Email)
             .NotEmpty()
             .MaximumLength(255)
-            .EmailAddress();
+            .EmailAddress()
+            .Must(AuthEmailRules.IsAllowedLoginEmail)
+            .WithMessage($"Email must use one of these domains: {AuthEmailRules.CustomerDomain}, {AuthEmailRules.StaffDomain}, {AuthEmailRules.AdminDomain}.");
 
         RuleFor(command => command.Password)
             .NotEmpty()

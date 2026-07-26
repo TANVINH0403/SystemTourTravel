@@ -3,6 +3,7 @@ GO
 
 DECLARE @AdminEmail VARCHAR(255) = '<CHANGE_ME_ADMIN_EMAIL>';
 DECLARE @AdminPasswordHash VARCHAR(500) = '<CHANGE_ME_BCRYPT_PASSWORD_HASH>';
+DECLARE @AdminEmailDomain VARCHAR(100) = '@admin.systemtourtravel.local';
 DECLARE @Now DATETIME2(0) = SYSUTCDATETIME();
 DECLARE @AdminRoleId INT;
 DECLARE @AdminUserId UNIQUEIDENTIFIER;
@@ -10,6 +11,12 @@ DECLARE @AdminUserId UNIQUEIDENTIFIER;
 IF @AdminEmail LIKE '<CHANGE_ME_%' OR @AdminPasswordHash LIKE '<CHANGE_ME_%'
 BEGIN
     RAISERROR('Set @AdminEmail and @AdminPasswordHash before running this script.', 16, 1);
+    RETURN;
+END
+
+IF LOWER(@AdminEmail) NOT LIKE '%' + @AdminEmailDomain
+BEGIN
+    RAISERROR('Admin email must use @admin.systemtourtravel.local domain.', 16, 1);
     RETURN;
 END
 
