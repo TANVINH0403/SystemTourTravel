@@ -12,5 +12,10 @@ public interface IUserRepository
 
     Task<User?> GetByIdAndEmailAsync(Guid userId, string email, CancellationToken cancellationToken);
 
+    Task<IReadOnlyCollection<User>> GetUsersAsync(
+        string? search,
+        UserStatus? status,
+        CancellationToken cancellationToken);
+
     void Add(User user);
 }

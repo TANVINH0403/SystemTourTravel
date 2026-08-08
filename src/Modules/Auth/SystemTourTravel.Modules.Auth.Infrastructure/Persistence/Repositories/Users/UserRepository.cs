@@ -34,6 +34,30 @@ public sealed class UserRepository(AuthDbContext dbContext) : IUserRepository
             cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<User>> GetUsersAsync(
+        string? search,
+        UserStatus? status,
+        CancellationToken cancellationToken)
+    {
+        var query = dbContext.Users
+            .Where(user => !user.IsDeleted);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalizedSearch = search.Trim().ToLowerInvariant();
+            query = query.Where(user => user.Email.Contains(normalizedSearch));
+        }
+
+        if (status is not null)
+        {
+            query = query.Where(user => user.Status == status);
+        }
+
+        return await query
+            .OrderByDescending(user => user.CreatedAt)
+            .ToArrayAsync(cancellationToken);
+    }
+
     public void Add(User user)
     {
         dbContext.Users.Add(user);

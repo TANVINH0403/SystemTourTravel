@@ -1,14 +1,18 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Application.Features.ConfirmRegisterEmail;
 using SystemTourTravel.Modules.Auth.Application.Features.GoogleLogin;
 using SystemTourTravel.Modules.Auth.Application.Features.Login;
 using SystemTourTravel.Modules.Auth.Application.Features.Logout;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery;
 using SystemTourTravel.Modules.Auth.Application.Features.RefreshAccessToken;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
+using SystemTourTravel.Modules.Auth.Application.Features.UserProfiles;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
@@ -26,6 +30,32 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
             AuthModuleVersion.Version,
             AuthModuleVersion.ReleasedAt,
             AuthModuleVersion.Capabilities));
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(typeof(AuthUserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AuthUserResponse>> Me(CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await mediator.Send(new GetCurrentUserQuery(userId), cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "UserNotFound" => NotFound(result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return Ok(result.Value);
     }
 
     [HttpPost("login")]
@@ -130,6 +160,106 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         return Ok(result.Value);
     }
 
+    [HttpPost("register/resend-otp")]
+    [EnableRateLimiting("auth-otp")]
+    [ProducesResponseType(typeof(OtpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<OtpResponse>> ResendRegisterOtp(
+        ResendRegisterOtpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new ResendRegisterOtpCommand(request.Email), cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "UserNotFound" => NotFound(result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting("auth-forgot-password")]
+    [ProducesResponseType(typeof(OtpResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<OtpResponse>> ForgotPassword(
+        ForgotPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new ForgotPasswordCommand(request.Email), cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return BadRequest(result.Error);
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("reset-password")]
+    [EnableRateLimiting("auth-forgot-password")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(
+        ResetPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new ResetPasswordCommand(
+                request.Email,
+                request.OtpCode,
+                request.NewPassword,
+                request.ConfirmPassword),
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return BadRequest(result.Error);
+        }
+
+        return Ok(new { IsSuccess = true });
+    }
+
+    [HttpPost("change-password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await mediator.Send(
+            new ChangePasswordCommand(
+                userId,
+                request.CurrentPassword,
+                request.NewPassword,
+                request.ConfirmPassword),
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "UserNotFound" => NotFound(result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return Ok(new { IsSuccess = true });
+    }
+
     [HttpPost("refresh-token")]
     [ProducesResponseType(typeof(AuthTokenResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -171,5 +301,16 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         }
 
         return Ok(new { IsSuccess = true });
+    }
+
+    private static bool TryGetCurrentUserId(ClaimsPrincipal user, out Guid userId)
+    {
+        var userIdClaim = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(userIdClaim, out userId);
+    }
+
+    private bool TryGetCurrentUserId(out Guid userId)
+    {
+        return TryGetCurrentUserId(User, out userId);
     }
 }

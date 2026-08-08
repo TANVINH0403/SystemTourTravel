@@ -31,11 +31,33 @@ public sealed class SmtpEmailVerificationSender(
 
     public async Task SendRegisterOtpAsync(string email, string otpCode, CancellationToken cancellationToken)
     {
+        await SendOtpAsync(
+            email,
+            "Verify your System Tour Travel account",
+            CreateRegisterOtpBody(otpCode),
+            cancellationToken);
+    }
+
+    public async Task SendPasswordResetOtpAsync(string email, string otpCode, CancellationToken cancellationToken)
+    {
+        await SendOtpAsync(
+            email,
+            "Reset your System Tour Travel password",
+            CreatePasswordResetOtpBody(otpCode),
+            cancellationToken);
+    }
+
+    private async Task SendOtpAsync(
+        string email,
+        string subject,
+        string body,
+        CancellationToken cancellationToken)
+    {
         using var message = new MailMessage
         {
             From = new MailAddress(_options.FromEmail, _options.FromName),
-            Subject = "Verify your System Tour Travel account",
-            Body = CreateRegisterOtpBody(otpCode),
+            Subject = subject,
+            Body = body,
             IsBodyHtml = true
         };
 
@@ -67,6 +89,16 @@ public sealed class SmtpEmailVerificationSender(
             <h2>{WebUtility.HtmlEncode(otpCode)}</h2>
             <p>This code expires in 10 minutes.</p>
             <p>If you did not create an account, you can ignore this email.</p>
+            """;
+    }
+
+    private static string CreatePasswordResetOtpBody(string otpCode)
+    {
+        return $"""
+            <p>Your System Tour Travel password reset code is:</p>
+            <h2>{WebUtility.HtmlEncode(otpCode)}</h2>
+            <p>This code expires in 10 minutes.</p>
+            <p>If you did not request a password reset, you can ignore this email.</p>
             """;
     }
 }

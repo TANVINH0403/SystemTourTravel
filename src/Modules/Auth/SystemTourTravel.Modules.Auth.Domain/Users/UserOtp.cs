@@ -46,6 +46,11 @@ public sealed class UserOtp
         return new UserOtp(Guid.NewGuid(), userId, "REGISTER", email.Trim().ToLowerInvariant(), codeHash, expiresAt, utcNow);
     }
 
+    public static UserOtp CreateResetPasswordOtp(Guid userId, string email, string codeHash, DateTime expiresAt, DateTime utcNow)
+    {
+        return new UserOtp(Guid.NewGuid(), userId, "RESET_PASSWORD", email.Trim().ToLowerInvariant(), codeHash, expiresAt, utcNow);
+    }
+
     public static UserOtp Restore(
         Guid id,
         Guid? userId,

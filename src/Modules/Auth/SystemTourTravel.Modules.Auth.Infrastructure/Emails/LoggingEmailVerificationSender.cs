@@ -12,4 +12,10 @@ public sealed class LoggingEmailVerificationSender(
         logger.LogInformation("Register OTP for {Email}: {OtpCode}", email, otpCode);
         return Task.CompletedTask;
     }
+
+    public Task SendPasswordResetOtpAsync(string email, string otpCode, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("Password reset OTP for {Email}: {OtpCode}", email, otpCode);
+        return Task.CompletedTask;
+    }
 }

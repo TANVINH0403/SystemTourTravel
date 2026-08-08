@@ -98,6 +98,44 @@ public sealed class User
         UpdatedAt = utcNow;
     }
 
+    public void ChangePassword(string passwordHash, DateTime utcNow)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+        {
+            throw new ArgumentException("Password hash is required.", nameof(passwordHash));
+        }
+
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("Deleted user password cannot be changed.");
+        }
+
+        PasswordHash = passwordHash;
+        UpdatedAt = utcNow;
+    }
+
+    public void Lock(DateTime utcNow)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("Deleted user cannot be locked.");
+        }
+
+        Status = UserStatus.Locked;
+        UpdatedAt = utcNow;
+    }
+
+    public void Unlock(DateTime utcNow)
+    {
+        if (IsDeleted)
+        {
+            throw new InvalidOperationException("Deleted user cannot be unlocked.");
+        }
+
+        Status = EmailVerified ? UserStatus.Active : UserStatus.PendingVerification;
+        UpdatedAt = utcNow;
+    }
+
     public bool CanSignInWithPassword()
     {
         return CanSignIn()

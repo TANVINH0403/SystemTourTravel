@@ -8,13 +8,12 @@ public sealed class UserOtpRepository(AuthDbContext dbContext) : IUserOtpReposit
 {
     public Task<UserOtp?> GetLatestUnusedRegisterOtpByEmailAsync(string email, CancellationToken cancellationToken)
     {
-        return dbContext.UserOtps
-            .Where(userOtp =>
-                userOtp.Email == email
-                && userOtp.Purpose == "REGISTER"
-                && userOtp.UsedAt == null)
-            .OrderByDescending(userOtp => userOtp.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+        return GetLatestUnusedOtpByEmailAndPurposeAsync(email, "REGISTER", cancellationToken);
+    }
+
+    public Task<UserOtp?> GetLatestUnusedResetPasswordOtpByEmailAsync(string email, CancellationToken cancellationToken)
+    {
+        return GetLatestUnusedOtpByEmailAndPurposeAsync(email, "RESET_PASSWORD", cancellationToken);
     }
 
     public Task AddAsync(UserOtp userOtp, CancellationToken cancellationToken)
@@ -33,5 +32,19 @@ public sealed class UserOtpRepository(AuthDbContext dbContext) : IUserOtpReposit
     {
         userOtp.MarkUsed(utcNow);
         return Task.CompletedTask;
+    }
+
+    private Task<UserOtp?> GetLatestUnusedOtpByEmailAndPurposeAsync(
+        string email,
+        string purpose,
+        CancellationToken cancellationToken)
+    {
+        return dbContext.UserOtps
+            .Where(userOtp =>
+                userOtp.Email == email
+                && userOtp.Purpose == purpose
+                && userOtp.UsedAt == null)
+            .OrderByDescending(userOtp => userOtp.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 }

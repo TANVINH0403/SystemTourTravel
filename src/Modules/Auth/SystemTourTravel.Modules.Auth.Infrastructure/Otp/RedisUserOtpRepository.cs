@@ -11,7 +11,6 @@ public sealed class RedisUserOtpRepository(
     IConnectionMultiplexer connectionMultiplexer,
     IOptions<RedisOptions> options) : IUserOtpRepository
 {
-    private const string RegisterPurpose = "REGISTER";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IDatabase _database = connectionMultiplexer.GetDatabase();
     private readonly RedisOptions _options = options.Value;
@@ -20,7 +19,21 @@ public sealed class RedisUserOtpRepository(
         string email,
         CancellationToken cancellationToken)
     {
-        var value = await _database.StringGetAsync(GetRegisterOtpKey(email));
+        return await GetLatestUnusedOtpByEmailAndPurposeAsync(email, "REGISTER");
+    }
+
+    public async Task<UserOtp?> GetLatestUnusedResetPasswordOtpByEmailAsync(
+        string email,
+        CancellationToken cancellationToken)
+    {
+        return await GetLatestUnusedOtpByEmailAndPurposeAsync(email, "RESET_PASSWORD");
+    }
+
+    private async Task<UserOtp?> GetLatestUnusedOtpByEmailAndPurposeAsync(
+        string email,
+        string purpose)
+    {
+        var value = await _database.StringGetAsync(GetOtpKey(email, purpose));
 
         if (value.IsNullOrEmpty)
         {
@@ -66,7 +79,7 @@ public sealed class RedisUserOtpRepository(
 
         if (ttl <= TimeSpan.Zero)
         {
-            await _database.KeyDeleteAsync(GetRegisterOtpKey(userOtp.Email));
+            await _database.KeyDeleteAsync(GetOtpKey(userOtp.Email, userOtp.Purpose));
             return;
         }
 
@@ -76,7 +89,7 @@ public sealed class RedisUserOtpRepository(
     public async Task MarkUsedAsync(UserOtp userOtp, DateTime utcNow, CancellationToken cancellationToken)
     {
         userOtp.MarkUsed(utcNow);
-        await _database.KeyDeleteAsync(GetRegisterOtpKey(userOtp.Email));
+        await _database.KeyDeleteAsync(GetOtpKey(userOtp.Email, userOtp.Purpose));
     }
 
     private Task<bool> SaveAsync(UserOtp userOtp, TimeSpan ttl)
@@ -93,14 +106,14 @@ public sealed class RedisUserOtpRepository(
             userOtp.CreatedAt);
 
         return _database.StringSetAsync(
-            GetRegisterOtpKey(userOtp.Email),
+            GetOtpKey(userOtp.Email, userOtp.Purpose),
             JsonSerializer.Serialize(payload, JsonOptions),
             ttl);
     }
 
-    private string GetRegisterOtpKey(string email)
+    private string GetOtpKey(string email, string purpose)
     {
-        return $"{_options.KeyPrefix}:otp:register:{email.Trim().ToLowerInvariant()}";
+        return $"{_options.KeyPrefix}:otp:{purpose.Trim().ToLowerInvariant()}:{email.Trim().ToLowerInvariant()}";
     }
 
     private sealed record RedisUserOtpPayload(
