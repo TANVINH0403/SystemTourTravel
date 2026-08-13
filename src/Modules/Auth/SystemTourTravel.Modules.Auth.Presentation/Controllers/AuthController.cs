@@ -5,14 +5,18 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
+using SystemTourTravel.Modules.Auth.Application.Features;
 using SystemTourTravel.Modules.Auth.Application.Features.ConfirmRegisterEmail;
 using SystemTourTravel.Modules.Auth.Application.Features.GoogleLogin;
 using SystemTourTravel.Modules.Auth.Application.Features.Login;
 using SystemTourTravel.Modules.Auth.Application.Features.Logout;
 using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ChangePassword;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ForgotPassword;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResendRegisterOtp;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResetPassword;
 using SystemTourTravel.Modules.Auth.Application.Features.RefreshAccessToken;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
-using SystemTourTravel.Modules.Auth.Application.Features.UserProfiles;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
@@ -124,7 +128,7 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new RegisterCommand(request.Email, request.Password, request.ConfirmPassword),
+            new RegisterCommand(request.Email, request.Username, request.Password, request.ConfirmPassword),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -139,6 +143,8 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, result.Value);
     }
+
+
 
     [HttpPost("register/confirm-email")]
     [EnableRateLimiting("auth-otp")]

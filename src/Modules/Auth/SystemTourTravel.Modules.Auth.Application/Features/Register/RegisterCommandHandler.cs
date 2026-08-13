@@ -54,7 +54,7 @@ public sealed class RegisterCommandHandler(
         userRepository.Add(user);
         userRoleRepository.Add(userRole);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        //await unitOfWork.SaveChangesAsync(cancellationToken);
         await userOtpRepository.AddAsync(userOtp, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await emailVerificationSender.SendRegisterOtpAsync(email, otpCode, cancellationToken);

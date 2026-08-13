@@ -21,7 +21,7 @@ public sealed class UserOtpRepository(AuthDbContext dbContext) : IUserOtpReposit
         dbContext.UserOtps.Add(userOtp);
         return Task.CompletedTask;
     }
-
+    
     public Task IncreaseAttemptAsync(UserOtp userOtp, CancellationToken cancellationToken)
     {
         userOtp.IncreaseAttempt();

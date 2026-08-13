@@ -2,6 +2,7 @@ namespace SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 
 public sealed record RegisterRequest(
     string Email,
+    string Username,
     string Password,
     string ConfirmPassword);
 

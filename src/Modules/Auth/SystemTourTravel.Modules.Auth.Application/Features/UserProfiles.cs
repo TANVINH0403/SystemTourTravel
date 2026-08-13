@@ -6,7 +6,7 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.UserProfiles;
+namespace SystemTourTravel.Modules.Auth.Application.Features;
 
 public sealed record AuthUserResponse(
     Guid UserId,

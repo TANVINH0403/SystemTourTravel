@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement;
+using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.CreatePermission;
+using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.GetPermission;
+using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.updatePermission;
 using SystemTourTravel.Modules.Auth.Presentation.Authorization;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.PermissionManagement;
 
