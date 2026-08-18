@@ -103,7 +103,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
                 "RoleNotFound" => NotFound(result.Error),
                 "PermissionNotFound" => NotFound(result.Error),
                 _ => BadRequest(result.Error)
-            };
+            };  
         }
 
         return Ok(result.Value);

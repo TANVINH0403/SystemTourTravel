@@ -28,6 +28,8 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
         return Ok(result.Value);
     }
 
+
+    // tao permission
     [HttpPost]
     [ProducesResponseType(typeof(PermissionResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -54,6 +56,8 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
         return StatusCode(StatusCodes.Status201Created, result.Value);
     }
 
+
+    //cap nhat
     [HttpPut("{permissionId:int}")]
     [ProducesResponseType(typeof(PermissionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -1,15 +1,27 @@
-using FluentValidation;
+﻿using FluentValidation;
 using MediatR;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Quartz;
 using StackExchange.Redis;
 using System.Text;
+using System.Threading.RateLimiting;
 using SystemTourTravel.BuildingBlocks.Validation;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
+using SystemTourTravel.Modules.Auth.Application.Job_Quartz;
 using SystemTourTravel.Modules.Auth.Infrastructure.Authentication;
 using SystemTourTravel.Modules.Auth.Infrastructure.Authorization;
 using SystemTourTravel.Modules.Auth.Infrastructure.Emails;
@@ -18,13 +30,6 @@ using SystemTourTravel.Modules.Auth.Infrastructure.Monitoring;
 using SystemTourTravel.Modules.Auth.Infrastructure.Otp;
 using SystemTourTravel.Modules.Auth.Infrastructure.Passwords;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.AccessControl;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Authentication;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Otp;
@@ -96,6 +101,63 @@ public static class DependencyInjection
                 };
             });
 
+        services.AddQuartz(q =>
+        {
+            var jobKey = new JobKey("CleanupUnverifiedUsersJob");
+            q.AddJob<CleanupUnverifiedUsersJob>(opts => opts.WithIdentity(jobKey));
+
+            // Đặt lịch chạy định kỳ (Ví dụ: Chạy mỗi 1 tiếng một lần)
+            q.AddTrigger(opts => opts
+            .ForJob(jobKey)
+            .WithIdentity("CleanupUnverifiedUsersTrigger")
+            .StartNow()
+            .WithSimpleSchedule(x => x
+            .WithIntervalInHours(1)
+            .RepeatForever()));
+        });
+
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            options.AddPolicy("auth-login", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    GetRateLimitPartitionKey(httpContext),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+
+            options.AddPolicy("auth-otp", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    GetRateLimitPartitionKey(httpContext),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 3,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+
+            options.AddPolicy("auth-forgot-password", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    GetRateLimitPartitionKey(httpContext),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 3,
+                        Window = TimeSpan.FromMinutes(5),
+                        QueueLimit = 0,
+                        AutoReplenishment = true
+                    }));
+        });
+
+
+        services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
+
         services.AddScoped<IUnitOfWork>(serviceProvider => serviceProvider.GetRequiredService<AuthDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
@@ -151,6 +213,7 @@ public static class DependencyInjection
             .AddCheck<SmtpHealthCheck>("smtp")
             .AddCheck<RedisTcpHealthCheck>("redis");
 
+
         return services;
     }
 
@@ -201,5 +264,19 @@ public static class DependencyInjection
         {
             throw new InvalidOperationException("Redis timeout must be greater than zero.");
         }
+    }
+
+    static string GetRateLimitPartitionKey(HttpContext httpContext)
+    {
+        var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (!string.IsNullOrEmpty(forwardedFor))
+        {
+            // X-Forwarded-For có thể chứa chuỗi "IP_Client, IP_Proxy1, IP_Proxy2", lấy IP đầu tiên
+            return forwardedFor.Split(',')[0].Trim();
+        }
+
+        return httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? httpContext.Request.Headers.Host.ToString()
+            ?? "anonymous";
     }
 }

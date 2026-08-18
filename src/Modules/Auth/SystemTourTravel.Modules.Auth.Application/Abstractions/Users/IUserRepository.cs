@@ -18,6 +18,7 @@ public interface IUserRepository
         string? search,
         UserStatus? status,
         CancellationToken cancellationToken);
+    Task<int> DeleteUnverifiedUsersBatchAsync(DateTime cuutOffTime, int batchSize,  CancellationToken cancellationToken);
 
     void Add(User user);
 }

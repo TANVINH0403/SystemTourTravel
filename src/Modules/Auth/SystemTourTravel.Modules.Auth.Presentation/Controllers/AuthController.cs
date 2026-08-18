@@ -146,6 +146,7 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
 
 
 
+    //verify otp 
     [HttpPost("register/confirm-email")]
     [EnableRateLimiting("auth-otp")]
     [ProducesResponseType(typeof(ConfirmRegisterEmailResponse), StatusCodes.Status200OK)]
@@ -166,6 +167,8 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         return Ok(result.Value);
     }
 
+
+    //gui lai otp
     [HttpPost("register/resend-otp")]
     [EnableRateLimiting("auth-otp")]
     [ProducesResponseType(typeof(OtpResponse), StatusCodes.Status200OK)]
@@ -188,6 +191,8 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
 
         return Ok(result.Value);
     }
+
+
 
     [HttpPost("forgot-password")]
     [EnableRateLimiting("auth-forgot-password")]
