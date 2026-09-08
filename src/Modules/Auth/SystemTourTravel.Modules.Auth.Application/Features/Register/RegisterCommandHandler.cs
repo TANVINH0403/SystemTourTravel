@@ -10,7 +10,7 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.Register;
+namespace SystemTourTravel.Modules.Auth.Application.Features.Register;  
 
 public sealed class RegisterCommandHandler(
     IUserRepository userRepository,

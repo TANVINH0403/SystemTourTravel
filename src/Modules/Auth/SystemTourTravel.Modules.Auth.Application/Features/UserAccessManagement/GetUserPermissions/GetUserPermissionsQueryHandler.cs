@@ -3,6 +3,7 @@ using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.AssignUserPermissions;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUserPermissions;
 

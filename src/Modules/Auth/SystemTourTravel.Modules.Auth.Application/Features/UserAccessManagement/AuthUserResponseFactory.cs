@@ -4,13 +4,14 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser
+namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement
 {
-    public static class SoftDeleteResponseFactory
+    public static class AuthUserResponseFactory
     {
-        public static async Task<SoftDeleteResponse> CreateAsync(
+        public static async Task<AuthUserResponse> CreateAsync(
             User user,
             IUserRoleRepository userRoleRepository,
             IUserPermissionRepository userPermissionRepository,
@@ -26,7 +27,7 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser
                 .OrderBy(code => code)
                 .ToArray();
 
-            return new SoftDeleteResponse(
+            return new AuthUserResponse(
                 user.Id,
                 user.Email,
                 user.EmailVerified,

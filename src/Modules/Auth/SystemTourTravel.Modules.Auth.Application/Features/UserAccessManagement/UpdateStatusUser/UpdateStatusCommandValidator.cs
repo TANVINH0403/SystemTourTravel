@@ -1,11 +1,11 @@
 ﻿using FluentValidation;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser
+namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.UpdateStatusUser
 {
-    public sealed class SoftDeleteUserCommandValidator : AbstractValidator<SoftDeleteCommand>
+    public sealed class UpdateStatusCommandValidator : AbstractValidator<UpdateStatusCommand>
     {
-        public SoftDeleteUserCommandValidator()
+        public UpdateStatusCommandValidator()
         {
             RuleFor(command => command.UserId)
                 .NotEmpty();

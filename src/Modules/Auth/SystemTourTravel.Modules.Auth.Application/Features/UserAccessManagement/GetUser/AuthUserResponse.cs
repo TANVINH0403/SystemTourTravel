@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser
+namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser
 {
-    public sealed record SoftDeleteResponse(
+    public sealed record AuthUserResponse(
     Guid UserId,
     string Email,
     bool EmailVerified,

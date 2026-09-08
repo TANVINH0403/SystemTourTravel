@@ -1,4 +1,4 @@
-namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement;
+namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.AssignUserPermissions;
 
 public sealed record UserPermissionsResponse(
     Guid UserId,

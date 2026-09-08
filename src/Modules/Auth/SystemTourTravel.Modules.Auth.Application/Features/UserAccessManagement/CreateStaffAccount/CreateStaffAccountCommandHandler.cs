@@ -5,6 +5,7 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.AssignUserPermissions;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.CreateStaffAccount;

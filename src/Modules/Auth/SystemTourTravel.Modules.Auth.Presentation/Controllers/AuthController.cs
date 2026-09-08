@@ -17,6 +17,8 @@ using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.Resend
 using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResetPassword;
 using SystemTourTravel.Modules.Auth.Application.Features.RefreshAccessToken;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser.GetCurrentUser;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;

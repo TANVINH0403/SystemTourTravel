@@ -3,12 +3,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Application.Features;
-using SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser;
-using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement;
 using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.AssignUserPermissions;
 using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.AssignUserRoles;
 using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.CreateStaffAccount;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser.GetUser;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser.GetUserById;
 using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUserPermissions;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.UpdateStatusUser;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 using SystemTourTravel.Modules.Auth.Presentation.Authorization;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.UserAccessManagement;
@@ -93,20 +95,20 @@ public sealed class UserAccessManagementController(IMediator mediator) : Control
         return StatusCode(StatusCodes.Status201Created, result.Value);
     }
 
-    [HttpPut("{userId:guid}/softdelete")]
+    [HttpPut("{userId:guid}/updatestatus")]
     [HasPermission(AuthPermissionCodes.ManageUsers)]
     [ProducesResponseType(typeof(AuthUserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<SoftDeleteResponse>> SoftDelete(
+    public async Task<ActionResult<AuthUserResponse>> UpdateStatus(
         Guid userId,
-        SoftDeleteUserRequest request,
+        UpdateStatusUserRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new SoftDeleteCommand(userId, request.Status),
+            new UpdateStatusCommand(userId, request.Status),
             cancellationToken);
 
         if (!result.IsSuccess)

@@ -3,26 +3,27 @@ using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser
+namespace SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.UpdateStatusUser
 {
-    public sealed class SoftDeleteUserCommandHandler(
+    public sealed class UpdateStatusCommandHandler(
      IUserRepository userRepository,
      IUserRoleRepository userRoleRepository,
      IUserPermissionRepository userPermissionRepository,
      IUnitOfWork unitOfWork)
-     : IRequestHandler<SoftDeleteCommand, Result<SoftDeleteResponse>>
+     : IRequestHandler<UpdateStatusCommand, Result<AuthUserResponse>>
     {
-        public async Task<Result<SoftDeleteResponse>> Handle(
-            SoftDeleteCommand command,
+        public async Task<Result<AuthUserResponse>> Handle(
+            UpdateStatusCommand command,
             CancellationToken cancellationToken)
         {
             var user = await userRepository.GetByIdAsync(command.UserId, cancellationToken);
 
             if (user is null)
             {
-                return Result<SoftDeleteResponse>.Failure("UserNotFound", "User was not found.");
+                return Result<AuthUserResponse>.Failure("UserNotFound", "User was not found.");
             }
 
             var utcNow = DateTime.UtcNow;
@@ -38,8 +39,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.SoftDeleteUser
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return Result<SoftDeleteResponse>.Success(
-                await SoftDeleteResponseFactory.CreateAsync(
+            return Result<AuthUserResponse>.Success(
+                await AuthUserResponseFactory.CreateAsync(
                     user,
                     userRoleRepository,
                     userPermissionRepository,
