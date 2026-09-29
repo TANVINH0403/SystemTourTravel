@@ -18,4 +18,8 @@
     <ProjectReference Include="..\..\..\Shared\SystemTourTravel.BuildingBlocks\SystemTourTravel.BuildingBlocks.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SystemTourTravel.Modules.Auth.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -14,6 +14,11 @@ public interface IUserRoleRepository
         Guid userId,
         CancellationToken cancellationToken);
 
+    Task<bool> HasRoleAsync(
+        Guid userId,
+        string roleCode,
+        CancellationToken cancellationToken);
+
     void Add(UserRole userRole);
 
     void RemoveRange(IEnumerable<UserRole> userRoles);

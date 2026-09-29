@@ -34,6 +34,7 @@ using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Acce
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Authentication;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Otp;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Users;
+using SystemTourTravel.Modules.Auth.Infrastructure.ReadModels;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure;
 
@@ -159,6 +160,9 @@ public static class DependencyInjection
         services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 
         services.AddScoped<IUnitOfWork>(serviceProvider => serviceProvider.GetRequiredService<AuthDbContext>());
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
+        services.AddScoped<IStaffReadService>(_ => new StaffReadService(connectionString));
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();

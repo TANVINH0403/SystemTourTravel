@@ -17,8 +17,8 @@ using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.Resend
 using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResetPassword;
 using SystemTourTravel.Modules.Auth.Application.Features.RefreshAccessToken;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
-using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser;
-using SystemTourTravel.Modules.Auth.Application.Features.UserAccessManagement.GetUser.GetCurrentUser;
+using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount;
+using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount.GetCurrentAccount;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
@@ -40,17 +40,17 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
 
     [HttpGet("me")]
     [Authorize]
-    [ProducesResponseType(typeof(AuthUserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AccountResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<AuthUserResponse>> Me(CancellationToken cancellationToken)
+    public async Task<ActionResult<AccountResponse>> Me(CancellationToken cancellationToken)
     {
         if (!TryGetCurrentUserId(out var userId))
         {
             return Unauthorized();
         }
 
-        var result = await mediator.Send(new GetCurrentUserQuery(userId), cancellationToken);
+        var result = await mediator.Send(new GetCurrentAccountQuery(userId), cancellationToken);
 
         if (!result.IsSuccess)
         {

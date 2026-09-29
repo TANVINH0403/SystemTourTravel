@@ -447,17 +447,17 @@ Trang thai
 Thao tac
 ```
 
-Backend hien tai chua co endpoint list users/staff trong `UserAccessManagementController`, nen FE co 2 lua chon khi lam that:
+Backend hien tai da tach ro hai nhom endpoint:
 
-- Them backend endpoint list staff sau.
-- Tam thoi chi lam form tao staff va man quan ly permission theo user id neu da co user id.
+- `AccountManagementController`: Admin xem va quan ly toan bo tai khoan qua `/api/v1/auth/users`.
+- `StaffManagementController`: Admin/Owner quan ly tai khoan Staff qua `/api/v1/auth/staff`.
 
 ### 7.2 Tao staff
 
 Route backend:
 
 ```http
-POST /api/v1/auth/users/staff
+POST /api/v1/auth/staff
 ```
 
 Can permission:

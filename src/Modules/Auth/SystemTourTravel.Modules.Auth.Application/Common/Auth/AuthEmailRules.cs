@@ -4,6 +4,7 @@ public static class AuthEmailRules
 {
     public const string CustomerDomain = "@gmail.com";
     public const string StaffDomain = "@staff.tourtravel";
+    public const string OwnerDomain = "@owner.tourtravel";
     public const string AdminDomain = "@admin.tourtravel";
 
     public static bool IsCustomerEmail(string email)
@@ -16,10 +17,16 @@ public static class AuthEmailRules
         return HasDomain(email, StaffDomain);
     }
 
+    public static bool IsOwnerEmail(string email)
+    {
+        return HasDomain(email, OwnerDomain);
+    }
+
     public static bool IsAllowedLoginEmail(string email)
     {
         return IsCustomerEmail(email)
             || IsStaffEmail(email)
+            || IsOwnerEmail(email)
             || IsAdminEmail(email);
     }
 

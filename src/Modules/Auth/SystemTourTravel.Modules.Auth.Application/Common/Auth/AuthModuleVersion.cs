@@ -3,8 +3,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Common.Auth;
 public static class AuthModuleVersion
 {
     public const string Module = "Auth";
-    public const string Version = "1.0.0";
-    public const string ReleasedAt = "2026-07-26";
+    public const string Version = "1.1.0";
+    public const string ReleasedAt = "2026-09-29";
 
     public static readonly string[] Capabilities =
     [
@@ -17,6 +17,7 @@ public static class AuthModuleVersion
         "Permission management",
         "Role management",
         "Staff account management",
+        "Owner role and staff-scoped access management",
         "Rate limiting",
         "SMTP retry policy",
         "Auth monitoring",
