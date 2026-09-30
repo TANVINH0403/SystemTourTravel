@@ -405,12 +405,12 @@ Lien ket voi file khac:
 Folder:
 
 ```text
-Application/Features/UserAccessManagement/
+Application/Features/AccountManagement/
 ```
 
 File:
 
-- `UserAccessManagement.cs`: gom use case quan ly account staff, role user va permission user.
+- `AccountManagement/`: gom cac use case quan ly tai khoan, role va permission.
 
 Chuc nang:
 
@@ -425,8 +425,8 @@ Lien ket voi file khac:
 - Dung `AuthRoleCodes.cs` de dam bao staff role.
 - Dung `AuthPermissionCodes.cs` de check permission quan tri.
 - Dung `AuthEmailRules.cs` de bat staff email dung domain.
-- Controller nam trong `UserAccessManagementController.cs`.
-- Request model nam trong `Requests/UserAccessManagement/`.
+- Controller nam trong `AccountManagementController.cs`.
+- Request model nam trong `Requests/AccountManagement/`.
 
 ## 4. Infrastructure duoc lam sau Application
 
@@ -666,9 +666,14 @@ Role management:
 
 User access management:
 
-- `CreateStaffAccountRequest.cs`: tao staff.
-- `AssignUserRolesRequest.cs`: gan role cho user.
-- `AssignUserPermissionsRequest.cs`: gan permission truc tiep cho user.
+- `CreateOwnerAccountRequest.cs`: Admin tao tai khoan Owner.
+- `AssignAccountRolesRequest.cs`: gan role cho tai khoan.
+
+Staff management:
+
+- `CreateStaffAccountRequest.cs`: Admin/Owner tao staff.
+- `UpdateStaffStatusRequest.cs`: khoa hoac mo khoa staff.
+- `AssignStaffPermissionsRequest.cs`: gan permission nghiep vu truc tiep cho staff.
 
 Request model chi la contract HTTP. No khong nen chua business logic.
 
@@ -685,7 +690,8 @@ File:
 - `AuthController.cs`: endpoint register, confirm email, login, Google login, refresh token, logout va version info.
 - `PermissionManagementController.cs`: endpoint quan ly permission.
 - `RoleManagementController.cs`: endpoint quan ly role.
-- `UserAccessManagementController.cs`: endpoint quan ly staff/user access.
+- `AccountManagementController.cs`: endpoint Admin quan ly toan bo tai khoan va tao Owner.
+- `StaffManagementController.cs`: endpoint Admin/Owner quan ly rieng tai khoan Staff.
 
 Controller lam cac viec:
 
@@ -703,6 +709,7 @@ Route hien tai da version hoa:
 /api/v1/auth/permissions
 /api/v1/auth/roles
 /api/v1/auth/users
+/api/v1/auth/staff
 ```
 
 ### 5.3 Permission attribute
@@ -863,6 +870,22 @@ HTTP request co JWT
 -> Application feature management
 -> Repository
 -> IUnitOfWork
+```
+
+Sau Auth 1.1.0, luong quan ly tai khoan duoc tach ro:
+
+```text
+/api/v1/auth/users
+-> chi ADMIN
+-> xem va quan ly tai khoan toan he thong
+-> tao OWNER
+-> gan role thong thuong
+
+/api/v1/auth/staff
+-> ADMIN hoac OWNER
+-> backend luon gioi han target co role STAFF
+-> query list/detail dung Dapper
+-> command tao/khoa/gan quyen dung EF Core
 ```
 
 ## 8. Timeline theo commit hien tai

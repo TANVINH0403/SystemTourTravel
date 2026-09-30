@@ -1,0 +1,47 @@
+﻿using MediatR;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using SystemTourTravel.BuildingBlocks.Results;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
+
+namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.UpdateRole
+{
+    public sealed class UpdateRoleCommandHandler(
+    IRoleRepository roleRepository,
+    IRolePermissionRepository rolePermissionRepository,
+    IPermissionRepository permissionRepository,
+    IUnitOfWork unitOfWork)
+    : IRequestHandler<UpdateRoleCommand, Result<RoleResponse>>
+    {
+        public async Task<Result<RoleResponse>> Handle(
+            UpdateRoleCommand command,
+            CancellationToken cancellationToken)
+        {
+            var role = await roleRepository.GetByIdAsync(command.RoleId, cancellationToken);
+
+            if (role is null)
+            {
+                return Result<RoleResponse>.Failure("RoleNotFound", "Role was not found.");
+            }
+
+            role.Update(command.RoleName, command.Description);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            var rolePermissions = await rolePermissionRepository.GetByRoleIdAsync(role.Id, cancellationToken);
+            var permissions = await permissionRepository.GetByIdsAsync(
+                rolePermissions.Select(rolePermission => rolePermission.PermissionId).ToArray(),
+                cancellationToken);
+
+            return Result<RoleResponse>.Success(new RoleResponse(
+                role.Id,
+                role.Code,
+                role.RoleName,
+                role.Description,
+                permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray()));
+        }
+    }
+}

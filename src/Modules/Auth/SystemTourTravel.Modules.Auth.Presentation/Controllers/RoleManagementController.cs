@@ -3,6 +3,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement;
+using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.AssignRole;
+using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.CreateRole;
+using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.GetRoles;
+using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.UpdateRole;
 using SystemTourTravel.Modules.Auth.Presentation.Authorization;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.RoleManagement;
 
@@ -99,7 +103,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
                 "RoleNotFound" => NotFound(result.Error),
                 "PermissionNotFound" => NotFound(result.Error),
                 _ => BadRequest(result.Error)
-            };
+            };  
         }
 
         return Ok(result.Value);

@@ -12,7 +12,7 @@ public sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
             .MaximumLength(255)
             .EmailAddress()
             .Must(AuthEmailRules.IsAllowedLoginEmail)
-            .WithMessage($"Email must use one of these domains: {AuthEmailRules.CustomerDomain}, {AuthEmailRules.StaffDomain}, {AuthEmailRules.AdminDomain}.");
+            .WithMessage($"Email must use one of these domains: {AuthEmailRules.CustomerDomain}, {AuthEmailRules.StaffDomain}, {AuthEmailRules.OwnerDomain}, {AuthEmailRules.AdminDomain}.");
 
         RuleFor(command => command.Password)
             .NotEmpty()

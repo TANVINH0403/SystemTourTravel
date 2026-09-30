@@ -49,6 +49,23 @@ public sealed class UserRoleRepository(AuthDbContext dbContext) : IUserRoleRepos
             .ToArrayAsync(cancellationToken);
     }
 
+    public Task<bool> HasRoleAsync(
+        Guid userId,
+        string roleCode,
+        CancellationToken cancellationToken)
+    {
+        var normalizedRoleCode = roleCode.Trim().ToUpperInvariant();
+
+        return dbContext.UserRoles
+            .Where(userRole => userRole.UserId == userId)
+            .Join(
+                dbContext.Roles,
+                userRole => userRole.RoleId,
+                role => role.Id,
+                (_, role) => role.Code)
+            .AnyAsync(code => code == normalizedRoleCode, cancellationToken);
+    }
+
     public void Add(UserRole userRole)
     {
         dbContext.UserRoles.Add(userRole);

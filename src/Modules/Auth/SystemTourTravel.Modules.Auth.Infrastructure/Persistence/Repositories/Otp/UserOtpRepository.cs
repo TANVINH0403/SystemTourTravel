@@ -21,7 +21,7 @@ public sealed class UserOtpRepository(AuthDbContext dbContext) : IUserOtpReposit
         dbContext.UserOtps.Add(userOtp);
         return Task.CompletedTask;
     }
-
+    
     public Task IncreaseAttemptAsync(UserOtp userOtp, CancellationToken cancellationToken)
     {
         userOtp.IncreaseAttempt();
@@ -44,7 +44,7 @@ public sealed class UserOtpRepository(AuthDbContext dbContext) : IUserOtpReposit
                 userOtp.Email == email
                 && userOtp.Purpose == purpose
                 && userOtp.UsedAt == null)
-            .OrderByDescending(userOtp => userOtp.CreatedAt)
+            .OrderByDescending(userOtp => userOtp.CreatedAt) 
             .FirstOrDefaultAsync(cancellationToken);
     }
 }

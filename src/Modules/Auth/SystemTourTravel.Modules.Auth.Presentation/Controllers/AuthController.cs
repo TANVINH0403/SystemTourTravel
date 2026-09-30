@@ -5,14 +5,20 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
+using SystemTourTravel.Modules.Auth.Application.Features;
 using SystemTourTravel.Modules.Auth.Application.Features.ConfirmRegisterEmail;
 using SystemTourTravel.Modules.Auth.Application.Features.GoogleLogin;
 using SystemTourTravel.Modules.Auth.Application.Features.Login;
 using SystemTourTravel.Modules.Auth.Application.Features.Logout;
 using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ChangePassword;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ForgotPassword;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResendRegisterOtp;
+using SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResetPassword;
 using SystemTourTravel.Modules.Auth.Application.Features.RefreshAccessToken;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
-using SystemTourTravel.Modules.Auth.Application.Features.UserProfiles;
+using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount;
+using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount.GetCurrentAccount;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.Authentication;
 
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
@@ -34,17 +40,17 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
 
     [HttpGet("me")]
     [Authorize]
-    [ProducesResponseType(typeof(AuthUserResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(AccountResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<AuthUserResponse>> Me(CancellationToken cancellationToken)
+    public async Task<ActionResult<AccountResponse>> Me(CancellationToken cancellationToken)
     {
         if (!TryGetCurrentUserId(out var userId))
         {
             return Unauthorized();
         }
 
-        var result = await mediator.Send(new GetCurrentUserQuery(userId), cancellationToken);
+        var result = await mediator.Send(new GetCurrentAccountQuery(userId), cancellationToken);
 
         if (!result.IsSuccess)
         {
@@ -124,7 +130,7 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new RegisterCommand(request.Email, request.Password, request.ConfirmPassword),
+            new RegisterCommand(request.Email, request.Username, request.Password, request.ConfirmPassword),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -140,6 +146,9 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, result.Value);
     }
 
+
+
+    //verify otp 
     [HttpPost("register/confirm-email")]
     [EnableRateLimiting("auth-otp")]
     [ProducesResponseType(typeof(ConfirmRegisterEmailResponse), StatusCodes.Status200OK)]
@@ -160,6 +169,8 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         return Ok(result.Value);
     }
 
+
+    //gui lai otp
     [HttpPost("register/resend-otp")]
     [EnableRateLimiting("auth-otp")]
     [ProducesResponseType(typeof(OtpResponse), StatusCodes.Status200OK)]
@@ -182,6 +193,8 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
 
         return Ok(result.Value);
     }
+
+
 
     [HttpPost("forgot-password")]
     [EnableRateLimiting("auth-forgot-password")]

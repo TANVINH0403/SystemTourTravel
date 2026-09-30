@@ -10,7 +10,7 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 using SystemTourTravel.Modules.Auth.Domain.Users;
 
-namespace SystemTourTravel.Modules.Auth.Application.Features.Register;
+namespace SystemTourTravel.Modules.Auth.Application.Features.Register;  
 
 public sealed class RegisterCommandHandler(
     IUserRepository userRepository,
@@ -54,7 +54,7 @@ public sealed class RegisterCommandHandler(
         userRepository.Add(user);
         userRoleRepository.Add(userRole);
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        //await unitOfWork.SaveChangesAsync(cancellationToken);
         await userOtpRepository.AddAsync(userOtp, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await emailVerificationSender.SendRegisterOtpAsync(email, otpCode, cancellationToken);
