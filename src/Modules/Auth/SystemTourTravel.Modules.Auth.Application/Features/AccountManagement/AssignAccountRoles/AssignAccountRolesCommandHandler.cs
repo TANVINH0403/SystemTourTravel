@@ -3,17 +3,17 @@ using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.AssignAccountRoles;
 
 public sealed class AssignAccountRolesCommandHandler(
-    ICurrentUserContext currentUserContext,
-    IUserRepository userRepository,
+    ICurrentAccountContext currentAccountContext,
+    IAccountRepository accountRepository,
     IRoleRepository roleRepository,
-    IUserRoleRepository userRoleRepository,
+    IAccountRoleRepository accountRoleRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<AssignAccountRolesCommand, Result<AccountRolesResponse>>
 {
@@ -21,27 +21,27 @@ public sealed class AssignAccountRolesCommandHandler(
         AssignAccountRolesCommand command,
         CancellationToken cancellationToken)
     {
-        if (!currentUserContext.IsInRole(AuthRoleCodes.Admin))
+        if (!currentAccountContext.IsInRole(AuthRoleCodes.Admin))
         {
             return Result<AccountRolesResponse>.Failure(
                 "OnlyAdminCanAssignRoles",
                 "Only admin accounts can assign roles.");
         }
 
-        var user = await userRepository.GetByIdAsync(command.UserId, cancellationToken);
+        var account = await accountRepository.GetByIdAsync(command.AccountId, cancellationToken);
 
-        if (user is null)
+        if (account is null)
         {
-            return Result<AccountRolesResponse>.Failure("UserNotFound", "User was not found.");
+            return Result<AccountRolesResponse>.Failure("AccountNotFound", "Account was not found.");
         }
 
-        var currentRoleCodes = await userRoleRepository.GetRoleCodesByUserIdAsync(user.Id, cancellationToken);
+        var currentRoleCodes = await accountRoleRepository.GetRoleCodesByAccountIdAsync(account.Id, cancellationToken);
 
         if (currentRoleCodes.Contains(AuthRoleCodes.Admin, StringComparer.OrdinalIgnoreCase)
             || currentRoleCodes.Contains(AuthRoleCodes.Owner, StringComparer.OrdinalIgnoreCase))
         {
             return Result<AccountRolesResponse>.Failure(
-                "ProtectedUserRolesCannotBeChanged",
+                "ProtectedAccountRolesCannotBeChanged",
                 "Admin and owner roles cannot be changed through the general role endpoint.");
         }
 
@@ -57,6 +57,13 @@ public sealed class AssignAccountRolesCommandHandler(
             return Result<AccountRolesResponse>.Failure("RoleNotFound", "One or more roles were not found.");
         }
 
+        if (roles.Any(role => !role.IsActive))
+        {
+            return Result<AccountRolesResponse>.Failure(
+                "RoleInactive",
+                "Inactive roles cannot be assigned to an account.");
+        }
+
         var protectedRoleCode = roles
             .Select(role => role.Code)
             .FirstOrDefault(roleCode => roleCode is AuthRoleCodes.Admin or AuthRoleCodes.Owner);
@@ -68,20 +75,20 @@ public sealed class AssignAccountRolesCommandHandler(
                 $"Role '{protectedRoleCode}' cannot be assigned through the general role endpoint.");
         }
 
-        var existingUserRoles = await userRoleRepository.GetByUserIdAsync(user.Id, cancellationToken);
-        userRoleRepository.RemoveRange(existingUserRoles);
+        var existingAccountRoles = await accountRoleRepository.GetByAccountIdAsync(account.Id, cancellationToken);
+        accountRoleRepository.RemoveRange(existingAccountRoles);
 
         var utcNow = DateTime.UtcNow;
 
         foreach (var roleId in roleIds)
         {
-            userRoleRepository.Add(UserRole.Create(user.Id, roleId, utcNow));
+            accountRoleRepository.Add(AccountRole.Create(account.Id, roleId, utcNow));
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result<AccountRolesResponse>.Success(new AccountRolesResponse(
-            user.Id,
+            account.Id,
             roles.Select(role => role.Code).OrderBy(code => code).ToArray()));
     }
 }

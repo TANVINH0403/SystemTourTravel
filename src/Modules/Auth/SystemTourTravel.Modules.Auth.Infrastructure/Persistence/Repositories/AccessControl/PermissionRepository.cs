@@ -1,19 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.AccessControl;
 
 public sealed class PermissionRepository(AuthDbContext dbContext) : IPermissionRepository
 {
-    public async Task<IReadOnlyCollection<Permission>> GetAllAsync(CancellationToken cancellationToken)
-    {
-        return await dbContext.Permissions
-            .OrderBy(permission => permission.Group)
-            .ThenBy(permission => permission.Code)
-            .ToArrayAsync(cancellationToken);
-    }
-
     public async Task<IReadOnlyCollection<Permission>> GetByIdsAsync(
         IReadOnlyCollection<int> ids,
         CancellationToken cancellationToken)

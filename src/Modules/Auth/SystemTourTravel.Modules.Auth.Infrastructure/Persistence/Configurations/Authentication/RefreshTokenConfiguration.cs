@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Configurations.Authentication;
 
@@ -41,10 +41,13 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
             .HasMaxLength(256)
             .IsUnicode(false);
 
-        builder.HasIndex(refreshToken => new { refreshToken.UserId, refreshToken.IsRevoked });
+        builder.Property(refreshToken => refreshToken.AccountId)
+            .HasColumnName("UserId");
 
-        builder.HasOne<User>()
+        builder.HasIndex(refreshToken => new { refreshToken.AccountId, refreshToken.IsRevoked });
+
+        builder.HasOne<Account>()
             .WithMany()
-            .HasForeignKey(refreshToken => refreshToken.UserId);
+            .HasForeignKey(refreshToken => refreshToken.AccountId);
     }
 }

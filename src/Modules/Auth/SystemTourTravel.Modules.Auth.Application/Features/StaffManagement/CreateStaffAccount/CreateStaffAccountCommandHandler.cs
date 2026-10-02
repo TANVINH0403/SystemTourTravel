@@ -3,19 +3,19 @@ using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.StaffManagement.CreateStaffAccount;
 
 public sealed class CreateStaffAccountCommandHandler(
-    ICurrentUserContext currentUserContext,
-    IUserRepository userRepository,
+    ICurrentAccountContext currentAccountContext,
+    IAccountRepository accountRepository,
     IRoleRepository roleRepository,
     IPermissionRepository permissionRepository,
-    IUserRoleRepository userRoleRepository,
-    IUserPermissionRepository userPermissionRepository,
+    IAccountRoleRepository accountRoleRepository,
+    IAccountPermissionRepository accountPermissionRepository,
     IUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher)
     : IRequestHandler<CreateStaffAccountCommand, Result<StaffAccountResponse>>
@@ -24,8 +24,8 @@ public sealed class CreateStaffAccountCommandHandler(
         CreateStaffAccountCommand command,
         CancellationToken cancellationToken)
     {
-        if (!currentUserContext.IsInRole(AuthRoleCodes.Admin)
-            && !currentUserContext.IsInRole(AuthRoleCodes.Owner))
+        if (!currentAccountContext.IsInRole(AuthRoleCodes.Admin)
+            && !currentAccountContext.IsInRole(AuthRoleCodes.Owner))
         {
             return Result<StaffAccountResponse>.Failure(
                 "StaffManagementForbidden",
@@ -34,14 +34,14 @@ public sealed class CreateStaffAccountCommandHandler(
 
         var email = command.Email.Trim().ToLowerInvariant();
 
-        if (await userRepository.ExistsByEmailAsync(email, cancellationToken))
+        if (await accountRepository.ExistsByEmailAsync(email, cancellationToken))
         {
             return Result<StaffAccountResponse>.Failure("EmailAlreadyExists", "Email already exists.");
         }
 
         var staffRole = await roleRepository.GetByCodeAsync(AuthRoleCodes.Staff, cancellationToken);
 
-        if (staffRole is null)
+        if (staffRole is null || !staffRole.IsActive)
         {
             return Result<StaffAccountResponse>.Failure("StaffRoleMissing", "Staff role is not configured.");
         }
@@ -57,6 +57,13 @@ public sealed class CreateStaffAccountCommandHandler(
             return Result<StaffAccountResponse>.Failure("PermissionNotFound", "One or more permissions were not found.");
         }
 
+        if (permissions.Any(permission => !permission.IsActive))
+        {
+            return Result<StaffAccountResponse>.Failure(
+                "PermissionInactive",
+                "Inactive permissions cannot be assigned directly to a staff account.");
+        }
+
         var forbiddenPermissionCode = permissions
             .Select(permission => permission.Code)
             .FirstOrDefault(code => !StaffPermissionRules.IsAssignable(code));
@@ -69,25 +76,25 @@ public sealed class CreateStaffAccountCommandHandler(
         }
 
         var utcNow = DateTime.UtcNow;
-        var user = User.RegisterWithPassword(email, passwordHasher.Hash(command.Password), phoneNumber: null, utcNow);
-        user.ConfirmEmail(utcNow);
+        var account = Account.RegisterWithPassword(email, passwordHasher.Hash(command.Password), phoneNumber: null, utcNow);
+        account.ConfirmEmail(utcNow);
 
-        userRepository.Add(user);
-        userRoleRepository.Add(UserRole.Create(user.Id, staffRole.Id, utcNow));
+        accountRepository.Add(account);
+        accountRoleRepository.Add(AccountRole.Create(account.Id, staffRole.Id, utcNow));
 
         foreach (var permissionId in permissionIds)
         {
-            userPermissionRepository.Add(UserPermission.Create(user.Id, permissionId, utcNow));
+            accountPermissionRepository.Add(AccountPermission.Create(account.Id, permissionId, utcNow));
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var rolePermissionCodes = await userRoleRepository.GetPermissionCodesByUserIdAsync(user.Id, cancellationToken);
+        var rolePermissionCodes = await accountRoleRepository.GetPermissionCodesByAccountIdAsync(account.Id, cancellationToken);
         var directPermissionCodes = permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray();
 
         return Result<StaffAccountResponse>.Success(new StaffAccountResponse(
-            user.Id,
-            user.Email,
+            account.Id,
+            account.Email,
             [staffRole.Code],
             permissionIds.OrderBy(permissionId => permissionId).ToArray(),
             directPermissionCodes,

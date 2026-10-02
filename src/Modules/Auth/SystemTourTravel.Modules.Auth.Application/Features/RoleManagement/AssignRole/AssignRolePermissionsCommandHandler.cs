@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.AssignRole
 {
@@ -41,6 +41,13 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Assi
                 return Result<RoleResponse>.Failure("PermissionNotFound", "One or more permissions were not found.");
             }
 
+            if (permissions.Any(permission => !permission.IsActive))
+            {
+                return Result<RoleResponse>.Failure(
+                    "PermissionInactive",
+                    "Inactive permissions cannot be assigned to a role.");
+            }
+
             var existingRolePermissions = await rolePermissionRepository.GetByRoleIdAsync(role.Id, cancellationToken);
             rolePermissionRepository.RemoveRange(existingRolePermissions);
 
@@ -58,6 +65,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Assi
                 role.Code,
                 role.RoleName,
                 role.Description,
+                role.IsActive,
+                role.IsSystem,
                 permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray()));
         }
     }

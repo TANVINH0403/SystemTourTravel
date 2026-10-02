@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.CreatePermission
 {
@@ -36,7 +36,9 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagemen
                 permission.Code,
                 permission.Name,
                 permission.Group,
-                permission.Description));
+                permission.Description,
+                permission.IsActive,
+                permission.IsSystem));
         }
     }
 }

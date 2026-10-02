@@ -10,10 +10,20 @@ CREATE TABLE dbo.Roles
     Code VARCHAR(50) NOT NULL,
     Role_Name NVARCHAR(100) NOT NULL,
     Description NVARCHAR(255) NULL,
+    IsActive BIT NOT NULL,
+    IsSystem BIT NOT NULL,
 
     CONSTRAINT PK_Roles PRIMARY KEY (Id),
     CONSTRAINT UQ_Roles_Code UNIQUE (Code)
 );
+GO
+
+ALTER TABLE dbo.Roles
+ADD CONSTRAINT DF_Roles_IsActive DEFAULT (1) FOR IsActive;
+GO
+
+ALTER TABLE dbo.Roles
+ADD CONSTRAINT DF_Roles_IsSystem DEFAULT (0) FOR IsSystem;
 GO
 
 CREATE TABLE dbo.Permissions
@@ -23,10 +33,20 @@ CREATE TABLE dbo.Permissions
     Name NVARCHAR(100) NOT NULL,
     [Group] VARCHAR(50) NOT NULL,
     Description NVARCHAR(255) NULL,
+    IsActive BIT NOT NULL,
+    IsSystem BIT NOT NULL,
 
     CONSTRAINT PK_Permissions PRIMARY KEY (Id),
     CONSTRAINT UQ_Permissions_Code UNIQUE (Code)
 );
+GO
+
+ALTER TABLE dbo.Permissions
+ADD CONSTRAINT DF_Permissions_IsActive DEFAULT (1) FOR IsActive;
+GO
+
+ALTER TABLE dbo.Permissions
+ADD CONSTRAINT DF_Permissions_IsSystem DEFAULT (0) FOR IsSystem;
 GO
 
 CREATE TABLE dbo.RolePermissions
@@ -61,10 +81,14 @@ CREATE TABLE dbo.Users
     Update_At DATETIME2(0) NULL,
     IsDeleted BIT NOT NULL,
     Deleted_At DATETIME2(0) NULL,
+    DeletedByAccountId UNIQUEIDENTIFIER NULL,
+    DeletionReason NVARCHAR(500) NULL,
 
     CONSTRAINT PK_Users PRIMARY KEY (Id),
     CONSTRAINT UQ_Users_Email UNIQUE (Email),
-    CONSTRAINT CK_Users_Status CHECK (Status IN (0, 1, 2))
+    CONSTRAINT CK_Users_Status CHECK (Status IN (0, 1, 2)),
+    CONSTRAINT FK_Users_DeletedByAccount FOREIGN KEY (DeletedByAccountId)
+        REFERENCES dbo.Users(Id)
 );
 GO
 
@@ -82,6 +106,10 @@ GO
 
 ALTER TABLE dbo.Users
 ADD CONSTRAINT DF_Users_Created_At DEFAULT (SYSUTCDATETIME()) FOR Created_At;
+GO
+
+CREATE INDEX IX_Users_IsDeleted_Status_CreatedAt
+ON dbo.Users (IsDeleted, Status, Created_At DESC);
 GO
 
 CREATE TABLE dbo.UserRoles

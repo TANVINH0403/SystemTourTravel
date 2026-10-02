@@ -10,7 +10,7 @@ public sealed record CreateStaffAccountCommand(
     IReadOnlyCollection<int> PermissionIds) : IRequest<Result<StaffAccountResponse>>;
 
 public sealed record StaffAccountResponse(
-    Guid UserId,
+    Guid AccountId,
     string Email,
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<int> DirectPermissionIds,

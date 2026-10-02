@@ -1,7 +1,7 @@
 namespace SystemTourTravel.Modules.Auth.Application.Common.Auth;
 
 public sealed record AuthTokenResponse(
-    Guid UserId,
+    Guid AccountId,
     string Email,
     IReadOnlyCollection<string> Roles,
     string AccessToken,

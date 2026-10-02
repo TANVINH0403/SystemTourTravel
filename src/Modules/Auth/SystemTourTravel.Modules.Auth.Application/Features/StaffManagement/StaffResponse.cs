@@ -1,7 +1,7 @@
 namespace SystemTourTravel.Modules.Auth.Application.Features.StaffManagement;
 
 public sealed record StaffResponse(
-    Guid UserId,
+    Guid AccountId,
     string Email,
     bool EmailVerified,
     string Status,

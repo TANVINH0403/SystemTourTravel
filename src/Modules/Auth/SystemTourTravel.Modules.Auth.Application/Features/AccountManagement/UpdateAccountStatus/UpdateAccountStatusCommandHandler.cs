@@ -3,18 +3,18 @@ using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.UpdateAccountStatus
 {
     public sealed class UpdateAccountStatusCommandHandler(
-     ICurrentUserContext currentUserContext,
-     IUserRepository userRepository,
-     IUserRoleRepository userRoleRepository,
-     IUserPermissionRepository userPermissionRepository,
+     ICurrentAccountContext currentAccountContext,
+     IAccountRepository accountRepository,
+     IAccountRoleRepository accountRoleRepository,
+     IAccountPermissionRepository accountPermissionRepository,
      IUnitOfWork unitOfWork)
      : IRequestHandler<UpdateAccountStatusCommand, Result<AccountResponse>>
     {
@@ -22,28 +22,28 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.U
             UpdateAccountStatusCommand command,
             CancellationToken cancellationToken)
         {
-            if (!currentUserContext.IsInRole(AuthRoleCodes.Admin))
+            if (!currentAccountContext.IsInRole(AuthRoleCodes.Admin))
             {
                 return Result<AccountResponse>.Failure(
-                    "OnlyAdminCanManageUsers",
-                    "Only admin accounts can update user status through this endpoint.");
+                    "OnlyAdminCanManageAccounts",
+                    "Only admin accounts can update account status through this endpoint.");
             }
 
-            if (currentUserContext.UserId == command.UserId)
+            if (currentAccountContext.AccountId == command.AccountId)
             {
                 return Result<AccountResponse>.Failure(
                     "CannotManageSelf",
                     "Admin accounts cannot change their own status.");
             }
 
-            var user = await userRepository.GetByIdAsync(command.UserId, cancellationToken);
+            var account = await accountRepository.GetByIdAsync(command.AccountId, cancellationToken);
 
-            if (user is null)
+            if (account is null)
             {
-                return Result<AccountResponse>.Failure("UserNotFound", "User was not found.");
+                return Result<AccountResponse>.Failure("AccountNotFound", "Account was not found.");
             }
 
-            if (await userRoleRepository.HasRoleAsync(user.Id, AuthRoleCodes.Admin, cancellationToken))
+            if (await accountRoleRepository.HasRoleAsync(account.Id, AuthRoleCodes.Admin, cancellationToken))
             {
                 return Result<AccountResponse>.Failure(
                     "AdminAccountStatusProtected",
@@ -52,22 +52,28 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.U
 
             var utcNow = DateTime.UtcNow;
 
-            if (string.Equals(command.Status, nameof(UserStatus.Locked), StringComparison.OrdinalIgnoreCase))
+            if (command.Status == AccountStatus.Locked)
             {
-                user.Lock(utcNow);
+                account.Lock(utcNow);
+            }
+            else if (command.Status == AccountStatus.Active)
+            {
+                account.Unlock(utcNow);
             }
             else
             {
-                user.Unlock(utcNow);
+                return Result<AccountResponse>.Failure(
+                    "UnsupportedAccountStatus",
+                    "Status must be Active or Locked.");
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             return Result<AccountResponse>.Success(
                 await AccountResponseFactory.CreateAsync(
-                    user,
-                    userRoleRepository,
-                    userPermissionRepository,
+                    account,
+                    accountRoleRepository,
+                    accountPermissionRepository,
                     cancellationToken));
         }
     }

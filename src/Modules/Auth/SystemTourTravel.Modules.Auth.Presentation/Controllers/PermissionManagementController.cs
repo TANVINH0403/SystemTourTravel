@@ -6,6 +6,7 @@ using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement;
 using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.CreatePermission;
 using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.GetPermission;
 using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.updatePermission;
+using SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.UpdatePermissionStatus;
 using SystemTourTravel.Modules.Auth.Presentation.Authorization;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.PermissionManagement;
 
@@ -21,9 +22,10 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<IReadOnlyCollection<PermissionResponse>>> GetPermissions(
-        CancellationToken cancellationToken)
+        [FromQuery] bool includeInactive = false,
+        CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetPermissionsQuery(), cancellationToken);
+        var result = await mediator.Send(new GetPermissionsQuery(includeInactive), cancellationToken);
 
         return Ok(result.Value);
     }
@@ -78,6 +80,35 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
             return result.Error?.Code switch
             {
                 "PermissionNotFound" => NotFound(result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPatch("{permissionId:int}/status")]
+    [ProducesResponseType(typeof(PermissionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<PermissionResponse>> UpdatePermissionStatus(
+        int permissionId,
+        UpdatePermissionStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new UpdatePermissionStatusCommand(permissionId, request.IsActive),
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "PermissionNotFound" => NotFound(result.Error),
+                "SystemPermissionStatusProtected" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }

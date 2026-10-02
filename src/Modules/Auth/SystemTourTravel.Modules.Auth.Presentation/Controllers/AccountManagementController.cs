@@ -8,51 +8,58 @@ using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.Creat
 using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount;
 using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount.GetAccounts;
 using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount.GetAccountById;
+using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.RestoreAccount;
+using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.SoftDeleteAccount;
 using SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.UpdateAccountStatus;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 using SystemTourTravel.Modules.Auth.Presentation.Authorization;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.AccountManagement;
 
 namespace SystemTourTravel.Modules.Auth.Presentation.Controllers;
 
 [ApiController]
-[Route("api/v1/auth/users")]
+[Route("api/v1/auth/accounts")]
 [Authorize(Roles = AuthRoleCodes.Admin)]
 public sealed class AccountManagementController(IMediator mediator) : ControllerBase
 {
     [HttpGet]
-    [HasPermission(AuthPermissionCodes.ReadUsers)]
-    [ProducesResponseType(typeof(IReadOnlyCollection<AccountResponse>), StatusCodes.Status200OK)]
+    [HasPermission(AuthPermissionCodes.ReadAccounts)]
+    [ProducesResponseType(typeof(PagedAccountResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IReadOnlyCollection<AccountResponse>>> GetAccounts(
+    public async Task<ActionResult<PagedAccountResponse>> GetAccounts(
         [FromQuery] string? search,
         [FromQuery] string? roleCode,
-        [FromQuery] UserStatus? status,
-        CancellationToken cancellationToken)
+        [FromQuery] AccountStatus? status,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetAccountsQuery(search, roleCode, status), cancellationToken);
+        var result = await mediator.Send(
+            new GetAccountsQuery(search, roleCode, status, page, pageSize),
+            cancellationToken);
 
         return Ok(result.Value);
     }
 
-    [HttpGet("{userId:guid}")]
-    [HasPermission(AuthPermissionCodes.ReadUsers)]
+    [HttpGet("{accountId:guid}")]
+    [HasPermission(AuthPermissionCodes.ReadAccounts)]
     [ProducesResponseType(typeof(AccountResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AccountResponse>> GetAccountById(
-        Guid userId,
+        Guid accountId,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetAccountByIdQuery(userId), cancellationToken);
+        var result = await mediator.Send(new GetAccountByIdQuery(accountId), cancellationToken);
 
         if (!result.IsSuccess)
         {
             return result.Error?.Code switch
             {
-                "UserNotFound" => NotFound(result.Error),
+                "AccountNotFound" => NotFound(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -60,8 +67,69 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
         return Ok(result.Value);
     }
 
-    [HttpPost("owner")]
-    [HasPermission(AuthPermissionCodes.ManageUsers)]
+    [HttpDelete("{accountId:guid}")]
+    [HasPermission(AuthPermissionCodes.ManageAccounts)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> SoftDeleteAccount(
+        Guid accountId,
+        SoftDeleteAccountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new SoftDeleteAccountCommand(accountId, request.Reason),
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "AccountNotFound" => NotFound(result.Error),
+                "AccountAlreadyDeleted" => Conflict(result.Error),
+                "AccountDeletionForbidden" or "CurrentAccountUnavailable" or "CannotDeleteSelf"
+                    or "AdminAccountDeletionProtected" => StatusCode(StatusCodes.Status403Forbidden, result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return NoContent();
+    }
+
+    [HttpPost("{accountId:guid}/restore")]
+    [HasPermission(AuthPermissionCodes.ManageAccounts)]
+    [ProducesResponseType(typeof(AccountResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AccountResponse>> RestoreAccount(
+        Guid accountId,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new RestoreAccountCommand(accountId), cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "AccountNotFound" => NotFound(result.Error),
+                "AccountNotDeleted" => Conflict(result.Error),
+                "AccountRestoreForbidden" or "AdminAccountRestoreProtected" =>
+                    StatusCode(StatusCodes.Status403Forbidden, result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [HttpPost("owners")]
+    [HasPermission(AuthPermissionCodes.ManageAccounts)]
     [ProducesResponseType(typeof(OwnerAccountResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -93,28 +161,28 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
         return StatusCode(StatusCodes.Status201Created, result.Value);
     }
 
-    [HttpPut("{userId:guid}/updatestatus")]
-    [HasPermission(AuthPermissionCodes.ManageUsers)]
+    [HttpPatch("{accountId:guid}/status")]
+    [HasPermission(AuthPermissionCodes.ManageAccounts)]
     [ProducesResponseType(typeof(AccountResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AccountResponse>> UpdateAccountStatus(
-        Guid userId,
+        Guid accountId,
         UpdateAccountStatusRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdateAccountStatusCommand(userId, request.Status),
+            new UpdateAccountStatusCommand(accountId, request.Status),
             cancellationToken);
 
         if (!result.IsSuccess)
         {
             return result.Error?.Code switch
             {
-                "UserNotFound" => NotFound(result.Error),
-                "OnlyAdminCanManageUsers" or "CannotManageSelf" or "AdminAccountStatusProtected" =>
+                "AccountNotFound" => NotFound(result.Error),
+                "OnlyAdminCanManageAccounts" or "CannotManageSelf" or "AdminAccountStatusProtected" =>
                     StatusCode(StatusCodes.Status403Forbidden, result.Error),
                 _ => BadRequest(result.Error)
             };
@@ -123,28 +191,29 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
         return Ok(result.Value);
     }
 
-    [HttpPut("{userId:guid}/roles")]
-    [HasPermission(AuthPermissionCodes.ManageUsers)]
+    [HttpPut("{accountId:guid}/roles")]
+    [HasPermission(AuthPermissionCodes.ManageAccounts)]
     [ProducesResponseType(typeof(AccountRolesResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AccountRolesResponse>> AssignAccountRoles(
-        Guid userId,
+        Guid accountId,
         AssignAccountRolesRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new AssignAccountRolesCommand(userId, request.RoleIds),
+            new AssignAccountRolesCommand(accountId, request.RoleIds),
             cancellationToken);
 
         if (!result.IsSuccess)
         {
             return result.Error?.Code switch
             {
-                "UserNotFound" => NotFound(result.Error),
+                "AccountNotFound" => NotFound(result.Error),
                 "RoleNotFound" => NotFound(result.Error),
+                "RoleInactive" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }

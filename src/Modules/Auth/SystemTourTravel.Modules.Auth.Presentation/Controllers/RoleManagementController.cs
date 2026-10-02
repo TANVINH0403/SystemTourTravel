@@ -7,6 +7,7 @@ using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.AssignRo
 using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.CreateRole;
 using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.GetRoles;
 using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.UpdateRole;
+using SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.UpdateRoleStatus;
 using SystemTourTravel.Modules.Auth.Presentation.Authorization;
 using SystemTourTravel.Modules.Auth.Presentation.Requests.RoleManagement;
 
@@ -21,9 +22,11 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
     [ProducesResponseType(typeof(IReadOnlyCollection<RoleResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IReadOnlyCollection<RoleResponse>>> GetRoles(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyCollection<RoleResponse>>> GetRoles(
+        [FromQuery] bool includeInactive = false,
+        CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetRolesQuery(), cancellationToken);
+        var result = await mediator.Send(new GetRolesQuery(includeInactive), cancellationToken);
 
         return Ok(result.Value);
     }
@@ -81,6 +84,35 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
         return Ok(result.Value);
     }
 
+    [HttpPatch("{roleId:int}/status")]
+    [ProducesResponseType(typeof(RoleResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RoleResponse>> UpdateRoleStatus(
+        int roleId,
+        UpdateRoleStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(
+            new UpdateRoleStatusCommand(roleId, request.IsActive),
+            cancellationToken);
+
+        if (!result.IsSuccess)
+        {
+            return result.Error?.Code switch
+            {
+                "RoleNotFound" => NotFound(result.Error),
+                "SystemRoleStatusProtected" => Conflict(result.Error),
+                _ => BadRequest(result.Error)
+            };
+        }
+
+        return Ok(result.Value);
+    }
+
     [HttpPut("{roleId:int}/permissions")]
     [ProducesResponseType(typeof(RoleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -102,6 +134,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
             {
                 "RoleNotFound" => NotFound(result.Error),
                 "PermissionNotFound" => NotFound(result.Error),
+                "PermissionInactive" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };  
         }

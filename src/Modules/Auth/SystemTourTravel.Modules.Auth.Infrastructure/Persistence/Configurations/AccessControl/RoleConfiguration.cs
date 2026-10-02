@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Configurations.AccessControl;
 
@@ -27,5 +27,13 @@ public sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
 
         builder.Property(role => role.Description)
             .HasMaxLength(255);
+
+        builder.Property(role => role.IsActive)
+            .HasDefaultValue(true)
+            .IsRequired();
+
+        builder.Property(role => role.IsSystem)
+            .HasDefaultValue(false)
+            .IsRequired();
     }
 }

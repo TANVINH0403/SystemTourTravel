@@ -15,8 +15,8 @@ public sealed class OwnerAndStaffAccessRulesTests
 
     [Theory]
     [InlineData(AuthPermissionCodes.ManageRoles)]
-    [InlineData(AuthPermissionCodes.ReadUsers)]
-    [InlineData(AuthPermissionCodes.ManageUsers)]
+    [InlineData(AuthPermissionCodes.ReadAccounts)]
+    [InlineData(AuthPermissionCodes.ManageAccounts)]
     public void AuthPermissions_CannotBeAssignedDirectlyToStaff(string permissionCode)
     {
         Assert.False(StaffPermissionRules.IsAssignable(permissionCode));

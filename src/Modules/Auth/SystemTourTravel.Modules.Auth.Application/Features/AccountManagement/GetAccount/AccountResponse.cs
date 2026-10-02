@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount
 {
     public sealed record AccountResponse(
-    Guid UserId,
+    Guid AccountId,
     string Email,
     bool EmailVerified,
     string Status,

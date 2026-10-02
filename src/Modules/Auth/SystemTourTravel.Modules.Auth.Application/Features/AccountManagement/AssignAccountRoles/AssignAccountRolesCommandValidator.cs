@@ -6,7 +6,7 @@ public sealed class AssignAccountRolesCommandValidator : AbstractValidator<Assig
 {
     public AssignAccountRolesCommandValidator()
     {
-        RuleFor(command => command.UserId)
+        RuleFor(command => command.AccountId)
             .NotEmpty();
 
         RuleFor(command => command.RoleIds)

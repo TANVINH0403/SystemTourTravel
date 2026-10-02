@@ -9,7 +9,7 @@ public sealed record CreateOwnerAccountCommand(
     string ConfirmPassword) : IRequest<Result<OwnerAccountResponse>>;
 
 public sealed record OwnerAccountResponse(
-    Guid UserId,
+    Guid AccountId,
     string Email,
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<string> EffectivePermissions);

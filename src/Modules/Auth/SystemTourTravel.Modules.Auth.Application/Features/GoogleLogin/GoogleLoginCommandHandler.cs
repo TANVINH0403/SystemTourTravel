@@ -4,16 +4,16 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.GoogleLogin;
 
 public sealed class GoogleLoginCommandHandler(
-    IUserRepository userRepository,
+    IAccountRepository accountRepository,
     IRoleRepository roleRepository,
-    IUserRoleRepository userRoleRepository,
+    IAccountRoleRepository accountRoleRepository,
     IExternalLoginRepository externalLoginRepository,
     IRefreshTokenRepository refreshTokenRepository,
     IUnitOfWork unitOfWork,
@@ -21,7 +21,7 @@ public sealed class GoogleLoginCommandHandler(
     IJwtTokenGenerator jwtTokenGenerator,
     IRefreshTokenGenerator refreshTokenGenerator,
     IAuthMonitoringService authMonitoringService,
-    IUserPermissionRepository userPermissionRepository)
+    IAccountPermissionRepository accountPermissionRepository)
     : IRequestHandler<GoogleLoginCommand, Result<AuthTokenResponse>>
 {
     private const string GoogleProvider = "GOOGLE";
@@ -56,13 +56,13 @@ public sealed class GoogleLoginCommandHandler(
             googleIdentity.Subject,
             cancellationToken);
 
-        User? user;
+        Account? account;
 
         if (externalLogin is not null)
         {
-            user = await userRepository.GetByIdAsync(externalLogin.UserId, cancellationToken);
+            account = await accountRepository.GetByIdAsync(externalLogin.AccountId, cancellationToken);
 
-            if (user is null || !user.CanSignIn())
+            if (account is null || !account.CanSignIn())
             {
                 authMonitoringService.RecordSuspiciousLogin(googleIdentity.Email, "google_linked_user_inactive");
                 return Result<AuthTokenResponse>.Failure("AccountNotActive", "Account is not active.");
@@ -73,33 +73,39 @@ public sealed class GoogleLoginCommandHandler(
         else
         {
             var email = googleIdentity.Email.Trim().ToLowerInvariant();
-            user = await userRepository.GetByEmailAsync(email, cancellationToken);
+            account = await accountRepository.GetByEmailAsync(email, cancellationToken);
 
-            if (user is null)
+            if (account is null)
             {
+                if (await accountRepository.ExistsByEmailAsync(email, cancellationToken))
+                {
+                    authMonitoringService.RecordSuspiciousLogin(email, "google_account_deleted");
+                    return Result<AuthTokenResponse>.Failure("AccountNotActive", "Account is not active.");
+                }
+
                 var customerRole = await roleRepository.GetByCodeAsync(AuthRoleCodes.Customer, cancellationToken);
 
-                if (customerRole is null)
+                if (customerRole is null || !customerRole.IsActive)
                 {
                     return Result<AuthTokenResponse>.Failure("DefaultRoleMissing", "Default customer role is not configured.");
                 }
 
-                user = User.RegisterExternal(email, phoneNumber: null, utcNow);
-                userRepository.Add(user);
-                userRoleRepository.Add(UserRole.Create(user.Id, customerRole.Id, utcNow));
+                account = Account.RegisterExternal(email, phoneNumber: null, utcNow);
+                accountRepository.Add(account);
+                accountRoleRepository.Add(AccountRole.Create(account.Id, customerRole.Id, utcNow));
             }
-            else if (user.Status == UserStatus.Locked)
+            else if (account.Status == AccountStatus.Locked)
             {
                 authMonitoringService.RecordSuspiciousLogin(email, "google_existing_user_locked");
                 return Result<AuthTokenResponse>.Failure("AccountNotActive", "Account is not active.");
             }
-            else if (!user.EmailVerified)
+            else if (!account.EmailVerified)
             {
-                user.ConfirmEmail(utcNow);
+                account.ConfirmEmail(utcNow);
             }
 
             externalLogin = ExternalLogin.Create(
-                user.Id,
+                account.Id,
                 GoogleProvider,
                 googleIdentity.Subject,
                 googleIdentity.Email,
@@ -109,14 +115,14 @@ public sealed class GoogleLoginCommandHandler(
             externalLoginRepository.Add(externalLogin);
         }
 
-        var roleCodes = await userRoleRepository.GetRoleCodesByUserIdAsync(user.Id, cancellationToken);
-        var rolePermissionCodes = await userRoleRepository.GetPermissionCodesByUserIdAsync(user.Id, cancellationToken);
-        var userPermissionCodes = await userPermissionRepository.GetPermissionCodesByUserIdAsync(user.Id, cancellationToken);
-        var permissionCodes = rolePermissionCodes.Concat(userPermissionCodes).Distinct().ToArray();
-        var accessToken = jwtTokenGenerator.Generate(user, roleCodes, permissionCodes);
+        var roleCodes = await accountRoleRepository.GetRoleCodesByAccountIdAsync(account.Id, cancellationToken);
+        var rolePermissionCodes = await accountRoleRepository.GetPermissionCodesByAccountIdAsync(account.Id, cancellationToken);
+        var accountPermissionCodes = await accountPermissionRepository.GetPermissionCodesByAccountIdAsync(account.Id, cancellationToken);
+        var permissionCodes = rolePermissionCodes.Concat(accountPermissionCodes).Distinct().ToArray();
+        var accessToken = jwtTokenGenerator.Generate(account, roleCodes, permissionCodes);
         var refreshTokenValue = refreshTokenGenerator.Generate(utcNow);
         var refreshToken = RefreshToken.Create(
-            user.Id,
+            account.Id,
             refreshTokenValue.TokenHash,
             accessToken.JwtId,
             refreshTokenValue.ExpiresAt,
@@ -126,8 +132,8 @@ public sealed class GoogleLoginCommandHandler(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result<AuthTokenResponse>.Success(new AuthTokenResponse(
-            user.Id,
-            user.Email,
+            account.Id,
+            account.Email,
             roleCodes,
             accessToken.Token,
             accessToken.ExpiresAt,

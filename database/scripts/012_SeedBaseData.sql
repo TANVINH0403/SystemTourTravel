@@ -3,22 +3,22 @@ GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Code = 'CUSTOMER')
 BEGIN
-    INSERT INTO dbo.Roles (Code, Role_Name, Description)
-    VALUES ('CUSTOMER', N'Khach hang', N'Tai khoan khach hang dat tour');
+    INSERT INTO dbo.Roles (Code, Role_Name, Description, IsActive, IsSystem)
+    VALUES ('CUSTOMER', N'Khach hang', N'Tai khoan khach hang dat tour', 1, 1);
 END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Code = 'STAFF')
 BEGIN
-    INSERT INTO dbo.Roles (Code, Role_Name, Description)
-    VALUES ('STAFF', N'Nhan vien', N'Tai khoan nhan vien van hanh he thong');
+    INSERT INTO dbo.Roles (Code, Role_Name, Description, IsActive, IsSystem)
+    VALUES ('STAFF', N'Nhan vien', N'Tai khoan nhan vien van hanh he thong', 1, 1);
 END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE Code = 'ADMIN')
 BEGIN
-    INSERT INTO dbo.Roles (Code, Role_Name, Description)
-    VALUES ('ADMIN', N'Quan tri vien', N'Tai khoan quan tri he thong');
+    INSERT INTO dbo.Roles (Code, Role_Name, Description, IsActive, IsSystem)
+    VALUES ('ADMIN', N'Quan tri vien', N'Tai khoan quan tri he thong', 1, 1);
 END
 GO
 
@@ -49,8 +49,8 @@ VALUES
     ('PROMOTION_READ', N'Xem khuyen mai', 'PROMOTION', N'Cho phep xem chuong trinh khuyen mai'),
     ('PROMOTION_MANAGE', N'Quan ly khuyen mai', 'PROMOTION', N'Cho phep tao, cap nhat va quan ly khuyen mai');
 
-INSERT INTO dbo.Permissions (Code, Name, [Group], Description)
-SELECT p.Code, p.Name, p.[Group], p.Description
+INSERT INTO dbo.Permissions (Code, Name, [Group], Description, IsActive, IsSystem)
+SELECT p.Code, p.Name, p.[Group], p.Description, 1, 1
 FROM @Permissions p
 WHERE NOT EXISTS (
     SELECT 1
@@ -64,29 +64,6 @@ SELECT r.Id, p.Id
 FROM dbo.Roles r
 CROSS JOIN dbo.Permissions p
 WHERE r.Code = 'ADMIN'
-  AND NOT EXISTS (
-      SELECT 1
-      FROM dbo.RolePermissions rp
-      WHERE rp.RoleId = r.Id
-        AND rp.PermissionId = p.Id
-  );
-GO
-
-INSERT INTO dbo.RolePermissions (RoleId, PermissionId)
-SELECT r.Id, p.Id
-FROM dbo.Roles r
-CROSS JOIN dbo.Permissions p
-WHERE r.Code = 'STAFF'
-  AND p.Code IN (
-      'DASHBOARD_READ',
-      'TOUR_READ',
-      'BOOKING_READ',
-      'BOOKING_MANAGE',
-      'CUSTOMER_READ',
-      'PAYMENT_READ',
-      'REFUND_READ',
-      'PROMOTION_READ'
-  )
   AND NOT EXISTS (
       SELECT 1
       FROM dbo.RolePermissions rp

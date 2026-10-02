@@ -1,5 +1,5 @@
 using FluentValidation;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.UpdateAccountStatus
 {
@@ -7,19 +7,12 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.U
     {
         public UpdateAccountStatusCommandValidator()
         {
-            RuleFor(command => command.UserId)
+            RuleFor(command => command.AccountId)
                 .NotEmpty();
 
             RuleFor(command => command.Status)
-                .NotEmpty()
-                .Must(status => IsSupportedStatus(status))
+                .Must(status => status is AccountStatus.Active or AccountStatus.Locked)
                 .WithMessage("Status must be Active or Locked.");
-        }
-
-        private static bool IsSupportedStatus(string status)
-        {
-            return string.Equals(status, nameof(UserStatus.Active), StringComparison.OrdinalIgnoreCase)
-                || string.Equals(status, nameof(UserStatus.Locked), StringComparison.OrdinalIgnoreCase);
         }
     }
 }
