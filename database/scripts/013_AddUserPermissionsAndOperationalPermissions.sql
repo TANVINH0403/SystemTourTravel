@@ -47,8 +47,8 @@ VALUES
     ('PROMOTION_READ', N'Xem khuyen mai', 'PROMOTION', N'Cho phep xem chuong trinh khuyen mai'),
     ('PROMOTION_MANAGE', N'Quan ly khuyen mai', 'PROMOTION', N'Cho phep tao, cap nhat va quan ly khuyen mai');
 
-INSERT INTO dbo.Permissions (Code, Name, [Group], Description)
-SELECT p.Code, p.Name, p.[Group], p.Description
+INSERT INTO dbo.Permissions (Code, Name, [Group], Description, IsActive, IsSystem)
+SELECT p.Code, p.Name, p.[Group], p.Description, 1, 1
 FROM @Permissions p
 WHERE NOT EXISTS (
     SELECT 1

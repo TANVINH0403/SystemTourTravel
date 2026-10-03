@@ -1,11 +1,9 @@
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 
 public interface IRoleRepository
 {
-    Task<IReadOnlyCollection<Role>> GetAllAsync(CancellationToken cancellationToken);
-
     Task<IReadOnlyCollection<Role>> GetByIdsAsync(
         IReadOnlyCollection<int> ids,
         CancellationToken cancellationToken);

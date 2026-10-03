@@ -1,18 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.AccessControl;
 
 public sealed class RoleRepository(AuthDbContext dbContext) : IRoleRepository
 {
-    public async Task<IReadOnlyCollection<Role>> GetAllAsync(CancellationToken cancellationToken)
-    {
-        return await dbContext.Roles
-            .OrderBy(role => role.Code)
-            .ToArrayAsync(cancellationToken);
-    }
-
     public async Task<IReadOnlyCollection<Role>> GetByIdsAsync(
         IReadOnlyCollection<int> ids,
         CancellationToken cancellationToken)

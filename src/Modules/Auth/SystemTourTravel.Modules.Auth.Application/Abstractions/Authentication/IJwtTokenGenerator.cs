@@ -1,11 +1,11 @@
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 
 public interface IJwtTokenGenerator
 {
     AccessToken Generate(
-        User user,
+        Account account,
         IReadOnlyCollection<string> roleCodes,
         IReadOnlyCollection<string> permissionCodes);
 }

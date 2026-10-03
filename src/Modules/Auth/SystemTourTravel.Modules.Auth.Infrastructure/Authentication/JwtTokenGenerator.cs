@@ -4,7 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Authentication;
 
@@ -13,7 +13,7 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenG
     private readonly JwtOptions _options = options.Value;
 
     public AccessToken Generate(
-        User user,
+        Account account,
         IReadOnlyCollection<string> roleCodes,
         IReadOnlyCollection<string> permissionCodes)
     {
@@ -22,11 +22,11 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenG
         var jwtId = Guid.NewGuid().ToString("N");
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new(JwtRegisteredClaimNames.Sub, account.Id.ToString()),
             new(JwtRegisteredClaimNames.Jti, jwtId),
-            new(JwtRegisteredClaimNames.Email, user.Email),
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Email, user.Email)
+            new(JwtRegisteredClaimNames.Email, account.Email),
+            new(ClaimTypes.NameIdentifier, account.Id.ToString()),
+            new(ClaimTypes.Email, account.Email)
         };
 
         claims.AddRange(roleCodes.Select(roleCode => new Claim(ClaimTypes.Role, roleCode)));

@@ -34,7 +34,9 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagemen
                 permission.Code,
                 permission.Name,
                 permission.Group,
-                permission.Description));
+                permission.Description,
+                permission.IsActive,
+                permission.IsSystem));
         }
     }
 }

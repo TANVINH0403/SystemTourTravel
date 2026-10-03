@@ -8,6 +8,6 @@ using SystemTourTravel.BuildingBlocks.Results;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.GetAccount.GetCurrentAccount
 {
-    //Lấy thông tin user hiện tại
-    public sealed record GetCurrentAccountQuery(Guid UserId) : IRequest<Result<AccountResponse>>;
+    //Lấy thông tin account hiện tại
+    public sealed record GetCurrentAccountQuery(Guid AccountId) : IRequest<Result<AccountResponse>>;
 }

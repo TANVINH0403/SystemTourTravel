@@ -4,14 +4,14 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ResendRegisterOtp;
 
 public sealed class ResendRegisterOtpCommandHandler(
-    IUserRepository userRepository,
-    IUserOtpRepository userOtpRepository,
+    IAccountRepository accountRepository,
+    IAccountOtpRepository accountOtpRepository,
     IUnitOfWork unitOfWork,
     IOtpCodeGenerator otpCodeGenerator,
     IOtpHasher otpHasher,
@@ -24,14 +24,14 @@ public sealed class ResendRegisterOtpCommandHandler(
         CancellationToken cancellationToken)
     {
         var email = command.Email.Trim().ToLowerInvariant();
-        var user = await userRepository.GetByEmailAsync(email, cancellationToken);
+        var account = await accountRepository.GetByEmailAsync(email, cancellationToken);
 
-        if (user is null)
+        if (account is null)
         {
-            return Result<OtpResponse>.Failure("UserNotFound", "User was not found.");
+            return Result<OtpResponse>.Failure("AccountNotFound", "Account was not found.");
         }
 
-        if (user.EmailVerified)
+        if (account.EmailVerified)
         {
             return Result<OtpResponse>.Failure("AccountAlreadyActive", "Account is already active.");
         }
@@ -39,12 +39,12 @@ public sealed class ResendRegisterOtpCommandHandler(
         var utcNow = DateTime.UtcNow;
         var otpExpiresAt = utcNow.AddMinutes(10);
         var otpCode = otpCodeGenerator.Generate();
-        var userOtp = UserOtp.CreateRegisterOtp(user.Id, email, otpHasher.Hash(otpCode), otpExpiresAt, utcNow);
+        var userOtp = AccountOtp.CreateRegisterOtp(account.Id, email, otpHasher.Hash(otpCode), otpExpiresAt, utcNow);
 
-        await userOtpRepository.AddAsync(userOtp, cancellationToken);
+        await accountOtpRepository.AddAsync(userOtp, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await emailVerificationSender.SendRegisterOtpAsync(email, otpCode, cancellationToken);
-        authMonitoringService.RecordOtpRequested(email, "REGISTER");
+        authMonitoringService.RecordOtpRequested(email, AccountOtpPurposes.Register);
 
         return Result<OtpResponse>.Success(new OtpResponse(email, otpExpiresAt));
     }

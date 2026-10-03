@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Authentication;
 

@@ -8,5 +8,6 @@ using SystemTourTravel.BuildingBlocks.Results;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.GetPermission
 {
-    public sealed record GetPermissionsQuery : IRequest<Result<IReadOnlyCollection<PermissionResponse>>>;
+    public sealed record GetPermissionsQuery(bool IncludeInactive)
+        : IRequest<Result<IReadOnlyCollection<PermissionResponse>>>;
 }

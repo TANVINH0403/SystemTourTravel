@@ -66,6 +66,9 @@ Database duoc tao truoc de xac dinh cac bang cot loi:
 - `database/scripts/013_AddUserPermissionsAndOperationalPermissions.sql`: bo sung permission van hanh.
 - `database/scripts/014_SeedAdminAccount.sql`: tao tai khoan admin mac dinh.
 - `database/scripts/015_RecordAuthModuleVersion.sql`: ghi nhan version module.
+- `database/scripts/018_RecordAuthModuleVersion_1_2_0.sql`: ghi nhan dot doi Auth identity/API tu User sang Account.
+- `database/scripts/019_AddAccountSoftDeleteAudit.sql`: them nguoi xoa, ly do xoa va index phuc vu soft delete.
+- `database/scripts/020_RecordAuthModuleVersion_1_3_0.sql`: ghi nhan phien ban soft delete/restore.
 
 File quan trong nhat o buoc nay la `002_Auth.sql`. No tao cac bang:
 
@@ -78,6 +81,8 @@ File quan trong nhat o buoc nay la `002_Auth.sql`. No tao cac bang:
 - `ExternalLogins`: lien ket dang nhap ngoai, hien tai co Google.
 - `UserOTPs`: luu OTP trong huong ban dau.
 - `RefreshTokens`: luu refresh token.
+
+Luu y: code Auth hien dung thuat ngu `Account`, nhung cac bang SQL `Users`, `UserRoles`, `UserPermissions`, `UserOTPs` va cot `UserId` van duoc giu de tuong thich du lieu hien co. EF Core map `Account`/`AccountId` vao cac ten vat ly nay.
 
 Ly do lam database som la de Domain va Infrastructure co cung mot mo hinh du lieu ro rang.
 
@@ -98,29 +103,31 @@ Trong solution `SystemTourTravel.sln`, cac project nay duoc add vao de build cun
 Domain duoc tao de bieu dien cac khai niem nghiep vu cua Auth. Cac file nam trong:
 
 ```text
-src/Modules/Auth/SystemTourTravel.Modules.Auth.Domain/Users/
+src/Modules/Auth/SystemTourTravel.Modules.Auth.Domain/Accounts/
 ```
 
 Cac file chinh:
 
-- `User.cs`: bieu dien tai khoan, email, password hash, phone, status, email verification, soft delete.
-- `UserStatus.cs`: enum trang thai user, gom pending verification, active, locked.
+- `Account.cs`: bieu dien tai khoan, email, password hash, phone, status, email verification va nghiep vu soft delete/restore.
+- Khi soft delete, entity dat `IsDeleted = true`, ghi `DeletedAt`, `DeletedByAccountId`, `DeletionReason` va khoa tai khoan.
+- Khi restore, entity xoa cac dau vet soft delete hien tai nhung van giu status `Locked`; Admin/Owner phai mo khoa bang API status neu muon tai khoan dang nhap lai.
+- `AccountStatus.cs`: enum trang thai account, gom pending verification, active, locked.
 - `Role.cs`: bieu dien vai tro.
 - `Permission.cs`: bieu dien quyen.
-- `UserRole.cs`: lien ket user voi role.
-- `UserPermission.cs`: lien ket user voi permission truc tiep.
+- `AccountRole.cs`: lien ket account voi role.
+- `AccountPermission.cs`: lien ket account voi permission truc tiep.
 - `RolePermission.cs`: lien ket role voi permission.
 - `RefreshToken.cs`: bieu dien refresh token, expiry, revoked, used, replacement.
-- `ExternalLogin.cs`: lien ket user voi provider ngoai nhu Google.
-- `UserOtp.cs`: bieu dien OTP, purpose, email, hash, expiry, attempt count.
+- `ExternalLogin.cs`: lien ket account voi provider ngoai nhu Google.
+- `AccountOtp.cs`: bieu dien OTP, purpose, email, hash, expiry, attempt count.
 
 Thu tu tu duy khi tao cac file nay:
 
-1. Tao `User` truoc vi moi chuc nang Auth deu xoay quanh user.
+1. Tao `Account` truoc vi moi chuc nang Auth deu xoay quanh tai khoan xac thuc.
 2. Tao `Role`, `Permission` va cac bang lien ket de co RBAC.
 3. Tao `RefreshToken` de ho tro login va refresh token.
 4. Tao `ExternalLogin` de ho tro Google login.
-5. Tao `UserOtp` de ho tro xac thuc email OTP.
+5. Tao `AccountOtp` de ho tro xac thuc email OTP.
 
 Domain khong biet controller la gi, khong biet EF Core la gi, va khong tu gui email hay tao JWT. Nhung viec do se nam o Application va Infrastructure.
 
@@ -134,14 +141,14 @@ src/Modules/Auth/SystemTourTravel.Modules.Auth.Application/Abstractions/
 
 Nhom `Users`:
 
-- `IUserRepository.cs`: tim user theo email/id, them user, cap nhat user.
+- `IAccountRepository.cs`: tim user theo email/id, them user, cap nhat user.
 
 Nhom `AccessControl`:
 
 - `IRoleRepository.cs`: thao tac role.
 - `IPermissionRepository.cs`: thao tac permission.
-- `IUserRoleRepository.cs`: gan/lay role cua user.
-- `IUserPermissionRepository.cs`: gan/lay permission truc tiep cua user.
+- `IAccountRoleRepository.cs`: gan/lay role cua user.
+- `IAccountPermissionRepository.cs`: gan/lay permission truc tiep cua user.
 - `IRolePermissionRepository.cs`: gan/lay permission cua role.
 
 Nhom `Authentication`:
@@ -157,7 +164,7 @@ Nhom `Otp`:
 
 - `IOtpCodeGenerator.cs`: tao ma OTP.
 - `IOtpHasher.cs`: hash va verify OTP.
-- `IUserOtpRepository.cs`: luu, tim, consume OTP.
+- `IAccountOtpRepository.cs`: luu, tim, consume OTP.
 
 Nhom `Notifications`:
 
@@ -211,10 +218,10 @@ File:
 
 Lien ket voi file khac:
 
-- Dung `User.cs` de tao user.
-- Dung `IUserRepository.cs` de kiem tra va luu user.
+- Dung `Account.cs` de tao user.
+- Dung `IAccountRepository.cs` de kiem tra va luu user.
 - Dung `IPasswordHasher.cs` de hash password.
-- Dung `IOtpCodeGenerator.cs`, `IOtpHasher.cs`, `IUserOtpRepository.cs` de tao OTP.
+- Dung `IOtpCodeGenerator.cs`, `IOtpHasher.cs`, `IAccountOtpRepository.cs` de tao OTP.
 - Dung `IEmailVerificationSender.cs` de gui OTP/email.
 - Dung `IUnitOfWork.cs` de commit.
 - Controller goi qua `AuthController.cs`.
@@ -245,10 +252,10 @@ File:
 
 Lien ket voi file khac:
 
-- Dung `UserOtp.cs` de bieu dien OTP.
-- Dung `IUserOtpRepository.cs` de tim va consume OTP.
+- Dung `AccountOtp.cs` de bieu dien OTP.
+- Dung `IAccountOtpRepository.cs` de tim va consume OTP.
 - Dung `IOtpHasher.cs` de verify OTP.
-- Dung `IUserRepository.cs` de tim va cap nhat user.
+- Dung `IAccountRepository.cs` de tim va cap nhat user.
 - Dung `IUnitOfWork.cs` de commit.
 - Endpoint nam trong `AuthController.cs`.
 
@@ -268,11 +275,11 @@ File:
 
 Lien ket voi file khac:
 
-- Dung `IUserRepository.cs` de tim user.
+- Dung `IAccountRepository.cs` de tim user.
 - Dung `IPasswordHasher.cs` de verify password.
 - Dung `IJwtTokenGenerator.cs` de tao access token.
 - Dung `IRefreshTokenGenerator.cs` va `IRefreshTokenRepository.cs` de tao va luu refresh token.
-- Dung `IUserRoleRepository.cs`, `IUserPermissionRepository.cs`, `IRolePermissionRepository.cs` de lay role/permission dua vao JWT.
+- Dung `IAccountRoleRepository.cs`, `IAccountPermissionRepository.cs`, `IRolePermissionRepository.cs` de lay role/permission dua vao JWT.
 - Dung `IAuthMonitoringService.cs` de log login failure/suspicious login.
 - Response dung `AuthTokenResponse.cs`.
 - Endpoint nam trong `AuthController.cs`.
@@ -296,7 +303,7 @@ Lien ket voi file khac:
 - Dung `IGoogleIdentityVerifier.cs` de verify token.
 - Dung `IExternalLoginRepository.cs` de tim lien ket provider.
 - Dung `ExternalLogin.cs` de luu provider user id.
-- Dung `User.cs` neu can tao user moi.
+- Dung `Account.cs` neu can tao user moi.
 - Dung JWT va refresh token nhu login password.
 - Request model nam trong `GoogleLoginRequest.cs`.
 - Endpoint nam trong `AuthController.cs`.
@@ -321,7 +328,7 @@ Lien ket voi file khac:
 - Dung `IRefreshTokenRepository.cs`.
 - Dung `IRefreshTokenGenerator.cs`.
 - Dung `IJwtTokenGenerator.cs`.
-- Dung `IUserRepository.cs` va cac repository role/permission de tao JWT moi.
+- Dung `IAccountRepository.cs` va cac repository role/permission de tao JWT moi.
 - Response dung `AuthTokenResponse.cs`.
 - Endpoint nam trong `AuthController.cs`.
 
@@ -400,7 +407,7 @@ Lien ket voi file khac:
 - Controller nam trong `RoleManagementController.cs`.
 - Request model nam trong `Requests/RoleManagement/`.
 
-### 3.9 User access management
+### 3.9 Account va Staff management
 
 Folder:
 
@@ -415,18 +422,30 @@ File:
 Chuc nang:
 
 - Tao staff account.
-- Gan role cho user.
-- Gan permission truc tiep cho user.
-- Lay thong tin access cua user.
+- Tao Owner account.
+- Gan role cho account.
+- Gan permission truc tiep cho staff.
+- Lay thong tin access cua account/staff.
+- Soft delete va restore account/staff theo phan cap Admin/Owner.
 
 Lien ket voi file khac:
 
-- Dung `User.cs`, `UserRole.cs`, `UserPermission.cs`.
+- Dung `Account.cs`, `AccountRole.cs`, `AccountPermission.cs`.
 - Dung `AuthRoleCodes.cs` de dam bao staff role.
 - Dung `AuthPermissionCodes.cs` de check permission quan tri.
 - Dung `AuthEmailRules.cs` de bat staff email dung domain.
 - Controller nam trong `AccountManagementController.cs`.
 - Request model nam trong `Requests/AccountManagement/`.
+
+Nhom file soft delete:
+
+- `AccountManagement/SoftDeleteAccount/`: Admin xoa mem Owner, Staff hoac Customer; khong duoc xoa Admin va khong duoc tu xoa.
+- `AccountManagement/RestoreAccount/`: Admin khoi phuc account da xoa.
+- `StaffManagement/SoftDeleteStaff/`: Admin hoac Owner xoa mem dung target co role `STAFF`.
+- `StaffManagement/RestoreStaff/`: Admin hoac Owner khoi phuc dung target co role `STAFF`.
+- Khi xoa, handler thu hoi tat ca refresh token dang con hieu luc va OTP dang con su dung duoc, nhung van giu role/permission de co the khoi phuc.
+- Repository doc thong thuong bo qua account da xoa; rieng handler restore dung `GetByIdIncludingDeletedAsync`.
+- `ExistsByEmailAsync` van tinh ca account da xoa, vi vay email cu khong duoc dang ky lai.
 
 ## 4. Infrastructure duoc lam sau Application
 
@@ -488,11 +507,11 @@ File chinh:
 - `Users/UserConfiguration.cs`: mapping bang `Users`.
 - `Authentication/RefreshTokenConfiguration.cs`: mapping bang `RefreshTokens`.
 - `Authentication/ExternalLoginConfiguration.cs`: mapping bang `ExternalLogins`.
-- `Otp/UserOtpConfiguration.cs`: mapping bang `UserOTPs`.
+- `Otp/AccountOtpConfiguration.cs`: mapping bang `UserOTPs`.
 - `AccessControl/RoleConfiguration.cs`: mapping bang `Roles`.
 - `AccessControl/PermissionConfiguration.cs`: mapping bang `Permissions`.
-- `AccessControl/UserRoleConfiguration.cs`: mapping bang `UserRoles`.
-- `AccessControl/UserPermissionConfiguration.cs`: mapping bang `UserPermissions`.
+- `AccessControl/AccountRoleConfiguration.cs`: mapping bang `UserRoles`.
+- `AccessControl/AccountPermissionConfiguration.cs`: mapping bang `UserPermissions`.
 - `AccessControl/RolePermissionConfiguration.cs`: mapping bang `RolePermissions`.
 
 Vai tro cua cac file mapping la dam bao EF Core biet entity trong Domain map sang table/column nao trong SQL Server.
@@ -507,14 +526,14 @@ Infrastructure/Persistence/Repositories/
 
 File chinh:
 
-- `Users/UserRepository.cs`: implementation cua `IUserRepository`.
+- `Accounts/AccountRepository.cs`: implementation cua `IAccountRepository`.
 - `Authentication/RefreshTokenRepository.cs`: implementation cua `IRefreshTokenRepository`.
 - `Authentication/ExternalLoginRepository.cs`: implementation cua `IExternalLoginRepository`.
-- `Otp/UserOtpRepository.cs`: implementation SQL/EF cua `IUserOtpRepository`.
+- `Otp/AccountOtpRepository.cs`: implementation SQL/EF cua `IAccountOtpRepository`.
 - `AccessControl/RoleRepository.cs`: implementation cua `IRoleRepository`.
 - `AccessControl/PermissionRepository.cs`: implementation cua `IPermissionRepository`.
-- `AccessControl/UserRoleRepository.cs`: implementation cua `IUserRoleRepository`.
-- `AccessControl/UserPermissionRepository.cs`: implementation cua `IUserPermissionRepository`.
+- `AccessControl/AccountRoleRepository.cs`: implementation cua `IAccountRoleRepository`.
+- `AccessControl/AccountPermissionRepository.cs`: implementation cua `IAccountPermissionRepository`.
 - `AccessControl/RolePermissionRepository.cs`: implementation cua `IRolePermissionRepository`.
 
 Application handler khong thao tac truc tiep `AuthDbContext`; handler goi interface, repository moi dung EF Core.
@@ -563,12 +582,12 @@ File:
 
 - `NumericOtpCodeGenerator.cs`: tao OTP dang so.
 - `Sha256OtpHasher.cs`: hash OTP.
-- `UserOtpRepository.cs`: repository OTP theo database.
-- `RedisUserOtpRepository.cs`: repository OTP bang Redis.
+- `AccountOtpRepository.cs`: repository OTP theo database.
+- `RedisAccountOtpRepository.cs`: repository OTP bang Redis.
 - `LoggingSmsOtpSender.cs`: sender log thay vi gui SMS that.
 - `RetryingSmsOtpSender.cs`: retry khi gui SMS.
 
-Ban dau OTP co bang `UserOTPs`. Sau do module bo sung Redis de luu OTP tot hon cho luong xac thuc ngan han. `IUserOtpRepository` giup handler khong can biet dang luu OTP bang SQL hay Redis.
+Ban dau OTP co bang `UserOTPs`. Sau do module bo sung Redis de luu OTP tot hon cho luong xac thuc ngan han. `IAccountOtpRepository` giup handler khong can biet dang luu OTP bang SQL hay Redis.
 
 ### 4.7 Emails
 
@@ -668,12 +687,14 @@ User access management:
 
 - `CreateOwnerAccountRequest.cs`: Admin tao tai khoan Owner.
 - `AssignAccountRolesRequest.cs`: gan role cho tai khoan.
+- `SoftDeleteAccountRequest.cs`: body ly do khi Admin xoa mem account.
 
 Staff management:
 
 - `CreateStaffAccountRequest.cs`: Admin/Owner tao staff.
 - `UpdateStaffStatusRequest.cs`: khoa hoac mo khoa staff.
 - `AssignStaffPermissionsRequest.cs`: gan permission nghiep vu truc tiep cho staff.
+- `SoftDeleteStaffRequest.cs`: body ly do khi Admin/Owner xoa mem staff.
 
 Request model chi la contract HTTP. No khong nen chua business logic.
 
@@ -708,9 +729,34 @@ Route hien tai da version hoa:
 /api/v1/auth
 /api/v1/auth/permissions
 /api/v1/auth/roles
-/api/v1/auth/users
+/api/v1/auth/accounts
 /api/v1/auth/staff
 ```
+
+API danh muc permission co the gan cho Staff:
+
+```text
+GET /api/v1/auth/staff/assignable-permissions
+-> chi ADMIN/OWNER co AUTH_USER_MANAGE
+-> GetAssignableStaffPermissionsQuery
+-> IAssignableStaffPermissionReadService
+-> AssignableStaffPermissionReadService dung Dapper doc dbo.Permissions
+-> loc theo allowlist StaffPermissionRules
+-> khong tra cac permission quan tri AUTH_*
+```
+
+Frontend goi API nay de tao checkbox va gui cac `permissionId` da chon vao `POST /api/v1/auth/staff` hoac `PUT /api/v1/auth/staff/{staffId}/permissions`.
+
+Endpoint soft delete/restore:
+
+```text
+DELETE /api/v1/auth/accounts/{accountId}       # Chi Admin
+POST   /api/v1/auth/accounts/{accountId}/restore
+DELETE /api/v1/auth/staff/{staffId}            # Admin hoac Owner
+POST   /api/v1/auth/staff/{staffId}/restore
+```
+
+Hai endpoint `DELETE` nhan body `{ "reason": "..." }`. API list/detail thong thuong khong tra account da xoa. Endpoint restore doc truc tiep theo ID bao gom ban ghi da soft delete va tra account o trang thai `Locked`.
 
 ### 5.3 Permission attribute
 
@@ -779,9 +825,9 @@ HTTP POST /api/v1/auth/register
 -> RegisterCommandValidator
 -> RegisterCommandHandler
 -> User domain entity
--> IUserRepository
+-> IAccountRepository
 -> IPasswordHasher
--> IOtpCodeGenerator + IOtpHasher + IUserOtpRepository
+-> IOtpCodeGenerator + IOtpHasher + IAccountOtpRepository
 -> IEmailVerificationSender
 -> IUnitOfWork
 -> RegisterResponse
@@ -795,9 +841,9 @@ HTTP POST /api/v1/auth/confirm-register-email
 -> ConfirmRegisterEmailCommand
 -> ConfirmRegisterEmailCommandValidator
 -> ConfirmRegisterEmailCommandHandler
--> IUserOtpRepository
+-> IAccountOtpRepository
 -> IOtpHasher
--> IUserRepository
+-> IAccountRepository
 -> User status active
 -> IUnitOfWork
 -> ConfirmRegisterEmailResponse
@@ -812,7 +858,7 @@ HTTP POST /api/v1/auth/login
 -> LoginCommand
 -> LoginCommandValidator
 -> LoginCommandHandler
--> IUserRepository
+-> IAccountRepository
 -> IPasswordHasher
 -> role/permission repositories
 -> IJwtTokenGenerator
@@ -833,7 +879,7 @@ HTTP POST /api/v1/auth/google-login
 -> GoogleLoginCommandHandler
 -> IGoogleIdentityVerifier
 -> IExternalLoginRepository
--> IUserRepository
+-> IAccountRepository
 -> role/permission repositories
 -> IJwtTokenGenerator
 -> IRefreshTokenGenerator
@@ -850,7 +896,7 @@ HTTP POST /api/v1/auth/refresh-token
 -> RefreshAccessTokenCommandValidator
 -> RefreshAccessTokenCommandHandler
 -> IRefreshTokenRepository
--> IUserRepository
+-> IAccountRepository
 -> role/permission repositories
 -> IJwtTokenGenerator
 -> IRefreshTokenGenerator
@@ -875,7 +921,7 @@ HTTP request co JWT
 Sau Auth 1.1.0, luong quan ly tai khoan duoc tach ro:
 
 ```text
-/api/v1/auth/users
+/api/v1/auth/accounts
 -> chi ADMIN
 -> xem va quan ly tai khoan toan he thong
 -> tao OWNER
@@ -887,6 +933,40 @@ Sau Auth 1.1.0, luong quan ly tai khoan duoc tach ro:
 -> query list/detail dung Dapper
 -> command tao/khoa/gan quyen dung EF Core
 ```
+
+Tu Auth 1.2.0, code domain/application va public API dung thuat ngu `Account`. Ten bang SQL legacy `Users` va cot `UserId` van duoc EF Core/Dapper map lai de khong can doi schema vat ly.
+
+### 7.7 Soft delete va restore account
+
+```text
+DELETE /api/v1/auth/accounts/{accountId} hoac /staff/{staffId}
+-> AccountManagementController/StaffManagementController
+-> SoftDeleteAccountRequest/SoftDeleteStaffRequest
+-> SoftDeleteAccountCommand/SoftDeleteStaffCommand
+-> Validator kiem tra ID va reason
+-> Handler kiem tra role actor, target role va rule cam tu xoa
+-> IAccountRepository.GetByIdIncludingDeletedAsync
+-> Account.SoftDelete
+-> IRefreshTokenRepository thu hoi session dang hoat dong
+-> IAccountOtpRepository thu hoi OTP
+-> IUnitOfWork.SaveChangesAsync
+-> HTTP 204
+```
+
+Luong restore:
+
+```text
+POST /api/v1/auth/accounts/{accountId}/restore hoac /staff/{staffId}/restore
+-> RestoreAccountCommand/RestoreStaffCommand
+-> Handler tim ca ban ghi da xoa
+-> kiem tra Admin/Owner va role cua target
+-> Account.Restore
+-> status van la Locked
+-> IUnitOfWork.SaveChangesAsync
+-> HTTP 200
+```
+
+Access JWT da phat truoc do la token stateless nen co the con hop le den luc het han. Refresh token bi thu hoi ngay, va moi luong login/refresh deu chan account co `IsDeleted = true`.
 
 ## 8. Timeline theo commit hien tai
 
@@ -909,6 +989,8 @@ Dien giai:
 - `6b40991`: mo rong thanh module Auth day du hon, them login, Google login, refresh token, logout, RBAC, management controller, repository, health check, monitoring.
 - `cfa2a7f`: them Redis cho OTP va seed admin account.
 - `48579ad`: version hoa route API thanh `/api/v1/auth`, them `VERSION.md`, them `AuthModuleVersion`.
+- Auth `1.2.0`: doi identity/public API tu User sang Account, tach Account Management va Staff Management.
+- Auth `1.3.0`: them soft delete/restore, audit nguoi xoa/ly do, thu hoi refresh token va OTP.
 
 ## 9. Cach kiem tra module
 
@@ -930,6 +1012,7 @@ File:
 
 - `SystemTourTravel.Modules.Auth.Tests.csproj`: project test.
 - `AuthDatabaseConnectionTests.cs`: test ket noi database/Auth.
+- `AccountSoftDeleteTests.cs`: test entity danh dau xoa, chan xoa lap, bat buoc ly do va restore ve `Locked`.
 
 Neu chi them tai lieu Markdown nhu file nay, khong can chay test bat buoc. Chi can kiem tra file ton tai va diff khong dung code.
 

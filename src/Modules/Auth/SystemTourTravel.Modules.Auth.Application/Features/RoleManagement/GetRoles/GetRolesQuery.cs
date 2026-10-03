@@ -8,5 +8,6 @@ using SystemTourTravel.BuildingBlocks.Results;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.GetRoles
 {
-    public sealed record GetRolesQuery : IRequest<Result<IReadOnlyCollection<RoleResponse>>>;
+    public sealed record GetRolesQuery(bool IncludeInactive)
+        : IRequest<Result<IReadOnlyCollection<RoleResponse>>>;
 }

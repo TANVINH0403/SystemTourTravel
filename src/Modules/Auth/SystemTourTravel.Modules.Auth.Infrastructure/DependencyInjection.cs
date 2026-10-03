@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +19,7 @@ using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
-using SystemTourTravel.Modules.Auth.Application.Abstractions.Users;
+using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 using SystemTourTravel.Modules.Auth.Application.Features.Register;
 using SystemTourTravel.Modules.Auth.Application.Job_Quartz;
 using SystemTourTravel.Modules.Auth.Infrastructure.Authentication;
@@ -33,8 +33,11 @@ using SystemTourTravel.Modules.Auth.Infrastructure.Persistence;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.AccessControl;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Authentication;
 using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Otp;
-using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Users;
-using SystemTourTravel.Modules.Auth.Infrastructure.ReadModels;
+using SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Repositories.Accounts;
+using SystemTourTravel.Modules.Auth.Infrastructure.ReadModels.AccountManagement;
+using SystemTourTravel.Modules.Auth.Infrastructure.ReadModels.PermissionManagement;
+using SystemTourTravel.Modules.Auth.Infrastructure.ReadModels.RoleManagement;
+using SystemTourTravel.Modules.Auth.Infrastructure.ReadModels.StaffManagement;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure;
 
@@ -104,13 +107,13 @@ public static class DependencyInjection
 
         services.AddQuartz(q =>
         {
-            var jobKey = new JobKey("CleanupUnverifiedUsersJob");
-            q.AddJob<CleanupUnverifiedUsersJob>(opts => opts.WithIdentity(jobKey));
+            var jobKey = new JobKey("CleanupUnverifiedAccountsJob");
+            q.AddJob<CleanupUnverifiedAccountsJob>(opts => opts.WithIdentity(jobKey));
 
             // Đặt lịch chạy định kỳ (Ví dụ: Chạy mỗi 1 tiếng một lần)
             q.AddTrigger(opts => opts
             .ForJob(jobKey)
-            .WithIdentity("CleanupUnverifiedUsersTrigger")
+            .WithIdentity("CleanupUnverifiedAccountsTrigger")
             .StartNow()
             .WithSimpleSchedule(x => x
             .WithIntervalInHours(1)
@@ -161,24 +164,29 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(serviceProvider => serviceProvider.GetRequiredService<AuthDbContext>());
         services.AddHttpContextAccessor();
-        services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
+        services.AddScoped<ICurrentAccountContext, HttpCurrentAccountContext>();
+        services.AddScoped<IAccountReadService>(_ => new AccountReadService(connectionString));
+        services.AddScoped<IAccountDetailsReadService>(_ => new AccountDetailsReadService(connectionString));
+        services.AddScoped<IRoleReadService>(_ => new RoleReadService(connectionString));
+        services.AddScoped<IPermissionReadService>(_ => new PermissionReadService(connectionString));
         services.AddScoped<IStaffReadService>(_ => new StaffReadService(connectionString));
-        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAssignableStaffPermissionReadService, AssignableStaffPermissionReadService>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();
         services.AddScoped<IRolePermissionRepository, RolePermissionRepository>();
-        services.AddScoped<IUserRoleRepository, UserRoleRepository>();
-        services.AddScoped<IUserPermissionRepository, UserPermissionRepository>();
+        services.AddScoped<IAccountRoleRepository, AccountRoleRepository>();
+        services.AddScoped<IAccountPermissionRepository, AccountPermissionRepository>();
         if (redisOptions.Enabled)
         {
             ValidateRedisOptions(redisOptions);
             services.AddSingleton<IConnectionMultiplexer>(
                 _ => ConnectionMultiplexer.Connect(RedisConnectionConfiguration.Create(redisOptions)));
-            services.AddScoped<IUserOtpRepository, RedisUserOtpRepository>();
+            services.AddScoped<IAccountOtpRepository, RedisAccountOtpRepository>();
         }
         else
         {
-            services.AddScoped<IUserOtpRepository, UserOtpRepository>();
+            services.AddScoped<IAccountOtpRepository, AccountOtpRepository>();
         }
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();

@@ -1,5 +1,5 @@
 using FluentValidation;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.StaffManagement.UpdateStaffStatus;
 
@@ -11,9 +11,7 @@ public sealed class UpdateStaffStatusCommandValidator : AbstractValidator<Update
             .NotEmpty();
 
         RuleFor(command => command.Status)
-            .NotEmpty()
-            .Must(status => string.Equals(status, nameof(UserStatus.Active), StringComparison.OrdinalIgnoreCase)
-                || string.Equals(status, nameof(UserStatus.Locked), StringComparison.OrdinalIgnoreCase))
+            .Must(status => status is AccountStatus.Active or AccountStatus.Locked)
             .WithMessage("Status must be Active or Locked.");
     }
 }

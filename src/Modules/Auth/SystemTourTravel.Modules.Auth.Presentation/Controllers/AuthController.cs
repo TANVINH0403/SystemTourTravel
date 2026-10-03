@@ -45,18 +45,18 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AccountResponse>> Me(CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUserId(out var userId))
+        if (!TryGetCurrentAccountId(out var accountId))
         {
             return Unauthorized();
         }
 
-        var result = await mediator.Send(new GetCurrentAccountQuery(userId), cancellationToken);
+        var result = await mediator.Send(new GetCurrentAccountQuery(accountId), cancellationToken);
 
         if (!result.IsSuccess)
         {
             return result.Error?.Code switch
             {
-                "UserNotFound" => NotFound(result.Error),
+                "AccountNotFound" => NotFound(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -186,7 +186,7 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         {
             return result.Error?.Code switch
             {
-                "UserNotFound" => NotFound(result.Error),
+                "AccountNotFound" => NotFound(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -248,14 +248,14 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         ChangePasswordRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetCurrentUserId(out var userId))
+        if (!TryGetCurrentAccountId(out var accountId))
         {
             return Unauthorized();
         }
 
         var result = await mediator.Send(
             new ChangePasswordCommand(
-                userId,
+                accountId,
                 request.CurrentPassword,
                 request.NewPassword,
                 request.ConfirmPassword),
@@ -265,7 +265,7 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         {
             return result.Error?.Code switch
             {
-                "UserNotFound" => NotFound(result.Error),
+                "AccountNotFound" => NotFound(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -316,14 +316,14 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         return Ok(new { IsSuccess = true });
     }
 
-    private static bool TryGetCurrentUserId(ClaimsPrincipal user, out Guid userId)
+    private static bool TryGetCurrentAccountId(ClaimsPrincipal principal, out Guid accountId)
     {
-        var userIdClaim = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(userIdClaim, out userId);
+        var accountIdClaim = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Guid.TryParse(accountIdClaim, out accountId);
     }
 
-    private bool TryGetCurrentUserId(out Guid userId)
+    private bool TryGetCurrentAccountId(out Guid accountId)
     {
-        return TryGetCurrentUserId(User, out userId);
+        return TryGetCurrentAccountId(User, out accountId);
     }
 }

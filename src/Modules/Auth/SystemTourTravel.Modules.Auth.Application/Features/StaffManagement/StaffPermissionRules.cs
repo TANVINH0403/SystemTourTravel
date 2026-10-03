@@ -25,4 +25,9 @@ internal static class StaffPermissionRules
     {
         return AssignablePermissionCodes.Contains(permissionCode);
     }
+
+    public static IReadOnlyCollection<string> GetAssignablePermissionCodes()
+    {
+        return AssignablePermissionCodes.ToArray();
+    }
 }

@@ -47,7 +47,7 @@ Sau login/register Google/refresh token, backend tra ve `AuthTokenResponse`:
 
 ```json
 {
-  "userId": "guid",
+  "accountId": "guid",
   "email": "admin@admin.tourtravel",
   "roles": ["ADMIN"],
   "accessToken": "jwt",
@@ -61,7 +61,7 @@ FE nen luu:
 
 - `accessToken`: dung cho header `Authorization`.
 - `refreshToken`: dung de lay access token moi.
-- `userId`, `email`, `roles`: dung hien thi user hien tai.
+- `accountId`, `email`, `roles`: dung hien thi tai khoan hien tai.
 - `accessTokenExpiresAt`, `refreshTokenExpiresAt`: dung biet khi nao refresh/logout.
 - `permissions`: nen lay bang cach decode JWT claim `"permission"` hoac backend can bo sung endpoint profile neu sau nay muon tranh decode JWT tren FE.
 
@@ -272,7 +272,7 @@ Response:
 
 ```json
 {
-  "userId": "guid",
+  "accountId": "guid",
   "email": "customer@gmail.com",
   "otpExpiresAt": "2026-08-08T10:05:00Z"
 }
@@ -306,7 +306,7 @@ Response:
 
 ```json
 {
-  "userId": "guid",
+  "accountId": "guid",
   "email": "customer@gmail.com"
 }
 ```
@@ -449,10 +449,38 @@ Thao tac
 
 Backend hien tai da tach ro hai nhom endpoint:
 
-- `AccountManagementController`: Admin xem va quan ly toan bo tai khoan qua `/api/v1/auth/users`.
+- `AccountManagementController`: Admin xem va quan ly toan bo tai khoan qua `/api/v1/auth/accounts`.
 - `StaffManagementController`: Admin/Owner quan ly tai khoan Staff qua `/api/v1/auth/staff`.
 
 ### 7.2 Tao staff
+
+Truoc khi hien form, FE lay danh sach permission co the gan cho Staff:
+
+```http
+GET /api/v1/auth/staff/assignable-permissions
+```
+
+Can role `ADMIN` hoac `OWNER` va permission:
+
+```text
+AUTH_USER_MANAGE
+```
+
+Response:
+
+```json
+[
+  {
+    "permissionId": 6,
+    "code": "TOUR_MANAGE",
+    "name": "Quan ly tour",
+    "group": "TOUR",
+    "description": "Cho phep tao, cap nhat va quan ly tour"
+  }
+]
+```
+
+FE nhom checkbox theo `group`, hien thi `name` va gui cac `permissionId` da chon vao API tao Staff. Endpoint nay khong tra `AUTH_ROLE_MANAGE`, `AUTH_USER_READ`, `AUTH_USER_MANAGE`; FE khong hardcode ID permission.
 
 Route backend:
 
@@ -514,7 +542,7 @@ Response:
 
 ```json
 {
-  "userId": "guid",
+  "accountId": "guid",
   "email": "staff-tour@staff.tourtravel",
   "roles": ["STAFF"],
   "directPermissionIds": [3],
@@ -539,12 +567,12 @@ FE nen hien sau khi tao:
 - Quyen cap them: `directPermissions`.
 - Tong quyen hieu luc: `effectivePermissions`.
 
-### 7.3 Gan role cho user
+### 7.3 Gan role cho account
 
 Route backend:
 
 ```http
-PUT /api/v1/auth/users/{userId}/roles
+PUT /api/v1/auth/accounts/{accountId}/roles
 ```
 
 Request:
@@ -562,19 +590,19 @@ Rule:
 
 FE nen khong hien `ADMIN` trong dropdown role co the gan.
 
-### 7.4 Xem permission truc tiep cua user
+### 7.4 Xem permission truc tiep cua staff
 
 Route backend:
 
 ```http
-GET /api/v1/auth/users/{userId}/permissions
+GET /api/v1/auth/staff/{staffId}/permissions
 ```
 
 Response:
 
 ```json
 {
-  "userId": "guid",
+  "accountId": "guid",
   "directPermissionIds": [3],
   "directPermissions": ["TOUR_MANAGE"],
   "effectivePermissions": ["DASHBOARD_READ", "TOUR_READ", "TOUR_MANAGE"]
@@ -583,15 +611,15 @@ Response:
 
 FE nen phan biet:
 
-- `directPermissions`: quyen gan rieng cho user.
-- `effectivePermissions`: tong quyen user that su co khi login.
+- `directPermissions`: quyen gan rieng cho staff.
+- `effectivePermissions`: tong quyen staff that su co khi login.
 
 ### 7.5 Gan permission truc tiep cho staff
 
 Route backend:
 
 ```http
-PUT /api/v1/auth/users/{userId}/permissions
+PUT /api/v1/auth/staff/{staffId}/permissions
 ```
 
 Request:
@@ -605,7 +633,7 @@ Request:
 Rule:
 
 - `permissionIds` khong duoc `null`; neu xoa het quyen truc tiep thi gui `[]`.
-- Chi user co role `STAFF` moi duoc gan permission truc tiep.
+- Chi account co role `STAFF` moi duoc gan permission truc tiep.
 - Khong duoc gan `AUTH_ROLE_MANAGE`, `AUTH_USER_MANAGE`.
 
 FE nen dung checkbox grouped by permission group:
@@ -622,6 +650,48 @@ PAYMENT
 ```
 
 Khong hien hoac disable admin-only permissions.
+
+### 7.6 Xoa mem va khoi phuc account
+
+Xoa mem account toan he thong, chi Admin:
+
+```http
+DELETE /api/v1/auth/accounts/{accountId}
+Content-Type: application/json
+
+{
+  "reason": "Nhan vien da nghi viec"
+}
+```
+
+Xoa mem Staff, Admin hoac Owner:
+
+```http
+DELETE /api/v1/auth/staff/{staffId}
+Content-Type: application/json
+
+{
+  "reason": "Nhan vien da nghi viec"
+}
+```
+
+Rule giao dien:
+
+- Khong hien nut xoa tren chinh tai khoan dang dang nhap.
+- Owner chi hien nut xoa cho Staff; khong hien cho Admin, Owner hoac Customer.
+- Admin khong duoc xoa account co role `ADMIN`.
+- Bat buoc nhap ly do, toi da 500 ky tu, va hien hop thoai xac nhan truoc khi goi API.
+- API thanh cong tra `204`; FE xoa dong khoi danh sach hien tai.
+- Backend giu role/permission, khoa account, thu hoi refresh token va OTP. Access token hien tai co the chi mat tac dung sau khi het han, nen FE van phai xu ly `401/403` binh thuong.
+
+Khoi phuc:
+
+```http
+POST /api/v1/auth/accounts/{accountId}/restore
+POST /api/v1/auth/staff/{staffId}/restore
+```
+
+Account sau restore van co status `Locked`. FE phai hien nut `Mo khoa` rieng; restore khong dong nghia voi cho phep dang nhap ngay. API list/detail thong thuong khong tra account da xoa, vi vay FE chi goi restore khi dang co `accountId` tu man hinh/audit phu hop; backend chua co API thung rac liet ke account da xoa.
 
 ## 8. Man hinh Role & Permission
 
@@ -798,6 +868,10 @@ FE nen map cac code quan trong:
 | `PermissionNotFound` | Mot hoac nhieu quyen khong ton tai. Hay tai lai danh sach quyen. |
 | `PermissionNotAssignableToStaff` | Khong the gan quyen quan tri user/role cho staff. |
 | `AdminRoleNotAssignable` | Khong the gan role admin tu giao dien nay. |
+| `CannotDeleteSelf` | Khong the xoa tai khoan dang dang nhap. |
+| `AccountAlreadyDeleted` / `StaffAlreadyDeleted` | Tai khoan da duoc xoa truoc do. |
+| `AccountNotDeleted` / `StaffNotDeleted` | Tai khoan khong o trang thai da xoa. |
+| `AdminAccountDeletionProtected` | Khong the xoa tai khoan Admin. |
 | `RoleCodeAlreadyExists` | Ma role da ton tai. |
 | `PermissionCodeAlreadyExists` | Ma permission da ton tai. |
 | `401` | Phien dang nhap het han hoac token khong hop le. |
@@ -836,9 +910,9 @@ createRole(payload)
 updateRole(id, payload)
 assignRolePermissions(roleId, payload)
 createStaff(payload)
-assignUserRoles(userId, payload)
-getUserPermissions(userId)
-assignUserPermissions(userId, payload)
+assignAccountRoles(accountId, payload)
+getStaffPermissions(staffId)
+assignStaffPermissions(staffId, payload)
 ```
 
 `AuthContext` nen expose:
@@ -872,13 +946,23 @@ POST /api/v1/auth/change-password
 POST /api/v1/auth/refresh-token
 POST /api/v1/auth/logout
 
-GET  /api/v1/auth/users
-GET  /api/v1/auth/users/{userId}
-PUT  /api/v1/auth/users/{userId}/status
-POST /api/v1/auth/users/staff
-PUT  /api/v1/auth/users/{userId}/roles
-GET  /api/v1/auth/users/{userId}/permissions
-PUT  /api/v1/auth/users/{userId}/permissions
+GET   /api/v1/auth/accounts
+GET   /api/v1/auth/accounts/{accountId}
+POST  /api/v1/auth/accounts/owners
+PATCH /api/v1/auth/accounts/{accountId}/status
+PUT   /api/v1/auth/accounts/{accountId}/roles
+DELETE /api/v1/auth/accounts/{accountId}
+POST   /api/v1/auth/accounts/{accountId}/restore
+
+GET   /api/v1/auth/staff
+GET   /api/v1/auth/staff/assignable-permissions
+GET   /api/v1/auth/staff/{staffId}
+POST  /api/v1/auth/staff
+PATCH /api/v1/auth/staff/{staffId}/status
+GET   /api/v1/auth/staff/{staffId}/permissions
+PUT   /api/v1/auth/staff/{staffId}/permissions
+DELETE /api/v1/auth/staff/{staffId}
+POST   /api/v1/auth/staff/{staffId}/restore
 
 GET  /api/v1/auth/roles
 POST /api/v1/auth/roles
@@ -894,7 +978,7 @@ Nhung API co the bo sung sau neu san pham can:
 
 - API cap nhat profile user.
 - API cap nhat thong tin staff ngoai role/permission/status.
-- API xoa/mem user neu co nghiep vu.
+- API liet ke account/staff da xoa neu can man hinh thung rac va khoi phuc sau khi reload.
 - API audit login/session neu can theo doi bao mat.
 
 ## 13. Flow giao dien nen lam theo thu tu
@@ -932,7 +1016,7 @@ Sau khi co API client, sua `AuthContext.jsx`.
 AuthContext nen quan ly:
 
 ```text
-userId
+accountId
 email
 roles
 permissions

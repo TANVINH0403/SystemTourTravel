@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Configurations.AccessControl;
 
@@ -32,5 +32,13 @@ public sealed class PermissionConfiguration : IEntityTypeConfiguration<Permissio
 
         builder.Property(permission => permission.Description)
             .HasMaxLength(255);
+
+        builder.Property(permission => permission.IsActive)
+            .HasDefaultValue(true)
+            .IsRequired();
+
+        builder.Property(permission => permission.IsSystem)
+            .HasDefaultValue(false)
+            .IsRequired();
     }
 }

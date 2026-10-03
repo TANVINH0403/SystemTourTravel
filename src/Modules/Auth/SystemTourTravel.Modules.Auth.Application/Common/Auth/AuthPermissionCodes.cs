@@ -3,8 +3,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Common.Auth;
 public static class AuthPermissionCodes
 {
     public const string ManageRoles = "AUTH_ROLE_MANAGE";
-    public const string ReadUsers = "AUTH_USER_READ";
-    public const string ManageUsers = "AUTH_USER_MANAGE";
+    public const string ReadAccounts = "AUTH_USER_READ";
+    public const string ManageAccounts = "AUTH_USER_MANAGE";
 
     public const string ReadDashboard = "DASHBOARD_READ";
     public const string ReadTours = "TOUR_READ";

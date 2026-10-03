@@ -41,6 +41,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Upda
                 role.Code,
                 role.RoleName,
                 role.Description,
+                role.IsActive,
+                role.IsSystem,
                 permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray()));
         }
     }

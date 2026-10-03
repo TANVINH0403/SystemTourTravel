@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SystemTourTravel.Modules.Auth.Domain.Users;
+using SystemTourTravel.Modules.Auth.Domain.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence.Configurations.Authentication;
 
@@ -35,10 +35,13 @@ public sealed class ExternalLoginConfiguration : IEntityTypeConfiguration<Extern
         builder.HasIndex(externalLogin => new { externalLogin.Provider, externalLogin.ProviderUserId })
             .IsUnique();
 
-        builder.HasIndex(externalLogin => externalLogin.UserId);
+        builder.Property(externalLogin => externalLogin.AccountId)
+            .HasColumnName("UserId");
 
-        builder.HasOne<User>()
+        builder.HasIndex(externalLogin => externalLogin.AccountId);
+
+        builder.HasOne<Account>()
             .WithMany()
-            .HasForeignKey(externalLogin => externalLogin.UserId);
+            .HasForeignKey(externalLogin => externalLogin.AccountId);
     }
 }
