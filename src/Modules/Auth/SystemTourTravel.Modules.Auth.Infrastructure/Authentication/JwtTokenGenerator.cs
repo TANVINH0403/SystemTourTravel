@@ -10,6 +10,8 @@ namespace SystemTourTravel.Modules.Auth.Infrastructure.Authentication;
 
 public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenGenerator
 {
+    public const string AccountVersionClaim = "account_version";
+
     private readonly JwtOptions _options = options.Value;
 
     public AccessToken Generate(
@@ -26,7 +28,8 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenG
             new(JwtRegisteredClaimNames.Jti, jwtId),
             new(JwtRegisteredClaimNames.Email, account.Email),
             new(ClaimTypes.NameIdentifier, account.Id.ToString()),
-            new(ClaimTypes.Email, account.Email)
+            new(ClaimTypes.Email, account.Email),
+            new(AccountVersionClaim, account.Version.ToString(System.Globalization.CultureInfo.InvariantCulture))
         };
 
         claims.AddRange(roleCodes.Select(roleCode => new Claim(ClaimTypes.Role, roleCode)));

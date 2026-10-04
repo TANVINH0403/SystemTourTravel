@@ -1,6 +1,3 @@
-using FluentValidation;
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 using SystemTourTravel.Modules.Auth.Domain.Accounts;
@@ -14,4 +11,5 @@ public sealed record RoleResponse(
     string? Description,
     bool IsActive,
     bool IsSystem,
-    IReadOnlyCollection<string> Permissions);
+    IReadOnlyCollection<string> Permissions,
+    int Version = 0);

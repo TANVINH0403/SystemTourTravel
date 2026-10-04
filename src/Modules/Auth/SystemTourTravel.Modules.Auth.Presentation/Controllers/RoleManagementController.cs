@@ -63,13 +63,14 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RoleResponse>> UpdateRole(
         int roleId,
         UpdateRoleRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdateRoleCommand(roleId, request.RoleName, request.Description),
+            new UpdateRoleCommand(roleId, request.RoleName, request.Description, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -77,6 +78,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
             return result.Error?.Code switch
             {
                 "RoleNotFound" => NotFound(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -97,7 +99,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdateRoleStatusCommand(roleId, request.IsActive),
+            new UpdateRoleStatusCommand(roleId, request.IsActive, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -106,6 +108,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
             {
                 "RoleNotFound" => NotFound(result.Error),
                 "SystemRoleStatusProtected" => Conflict(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -119,13 +122,14 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RoleResponse>> AssignPermissions(
         int roleId,
         AssignRolePermissionsRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new AssignRolePermissionsCommand(roleId, request.PermissionIds),
+            new AssignRolePermissionsCommand(roleId, request.PermissionIds, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -135,6 +139,7 @@ public sealed class RoleManagementController(IMediator mediator) : ControllerBas
                 "RoleNotFound" => NotFound(result.Error),
                 "PermissionNotFound" => NotFound(result.Error),
                 "PermissionInactive" => Conflict(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };  
         }

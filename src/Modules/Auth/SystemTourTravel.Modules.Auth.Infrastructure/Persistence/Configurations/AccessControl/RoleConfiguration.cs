@@ -35,5 +35,9 @@ public sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.Property(role => role.IsSystem)
             .HasDefaultValue(false)
             .IsRequired();
+
+        builder.Property(role => role.Version)
+            .HasDefaultValue(0)
+            .IsConcurrencyToken();
     }
 }

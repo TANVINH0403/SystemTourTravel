@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
@@ -14,7 +12,8 @@ public sealed class ResetPasswordCommandHandler(
     IUnitOfWork unitOfWork,
     IOtpHasher otpHasher,
     IPasswordHasher passwordHasher,
-    IAuthMonitoringService authMonitoringService)
+    IAuthMonitoringService authMonitoringService,
+    IRefreshTokenRepository refreshTokenRepository)
     : IRequestHandler<ResetPasswordCommand, Result>
 {
     public async Task<Result> Handle(
@@ -34,7 +33,7 @@ public sealed class ResetPasswordCommandHandler(
         if (!otpHasher.Verify(command.OtpCode, otp.CodeHash))
         {
             await accountOtpRepository.IncreaseAttemptAsync(otp, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.TrySaveChangesAsync(cancellationToken);
             authMonitoringService.RecordSuspiciousLogin(email, "reset_password_otp_verify_failed");
 
             return Result.Failure("OtpInvalidOrExpired", "OTP is invalid or expired.");
@@ -52,9 +51,22 @@ public sealed class ResetPasswordCommandHandler(
             return Result.Failure("AccountNotFound", "Account was not found.");
         }
 
+        if (!await accountOtpRepository.TryConsumeAsync(otp, utcNow, cancellationToken))
+        {
+            return Result.Failure("OtpInvalidOrExpired", "OTP is invalid or expired.");
+        }
+
         account.ChangePassword(passwordHasher.Hash(command.NewPassword), utcNow);
-        await accountOtpRepository.MarkUsedAsync(otp, utcNow, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        var activeTokens = await refreshTokenRepository.GetActiveByAccountIdAsync(account.Id, utcNow, cancellationToken);
+        foreach (var token in activeTokens)
+        {
+            token.Revoke(utcNow);
+        }
+
+        if (!await unitOfWork.TrySaveChangesAsync(cancellationToken))
+        {
+            return Result.Failure("OtpInvalidOrExpired", "OTP is invalid or expired.");
+        }
 
         return Result.Success();
     }

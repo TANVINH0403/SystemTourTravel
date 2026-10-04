@@ -9,7 +9,8 @@ internal static class RoleReadSql
             r.Role_Name AS RoleName,
             r.Description,
             r.IsActive,
-            r.IsSystem
+            r.IsSystem,
+            r.Version
         FROM dbo.Roles r
         WHERE @IncludeInactive = 1 OR r.IsActive = 1
         ORDER BY r.Code;

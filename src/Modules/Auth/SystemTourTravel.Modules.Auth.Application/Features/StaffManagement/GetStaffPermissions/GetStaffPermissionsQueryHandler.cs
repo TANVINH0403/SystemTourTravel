@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.StaffManagement.GetStaffPermissions;
@@ -22,6 +20,7 @@ public sealed class GetStaffPermissionsQueryHandler(IStaffReadService staffReadS
             staff.AccountId,
             staff.DirectPermissionIds,
             staff.DirectPermissions,
-            staff.EffectivePermissions));
+            staff.EffectivePermissions,
+            staff.Version));
     }
 }

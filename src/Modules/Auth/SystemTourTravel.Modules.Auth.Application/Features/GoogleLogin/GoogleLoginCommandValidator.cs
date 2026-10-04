@@ -1,4 +1,3 @@
-using FluentValidation;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.GoogleLogin;
 

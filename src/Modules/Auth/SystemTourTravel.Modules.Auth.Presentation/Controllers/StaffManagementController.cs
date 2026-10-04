@@ -178,13 +178,14 @@ public sealed class StaffManagementController(IMediator mediator) : ControllerBa
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<StaffResponse>> UpdateStatus(
         Guid staffId,
         UpdateStaffStatusRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdateStaffStatusCommand(staffId, request.Status),
+            new UpdateStaffStatusCommand(staffId, request.Status, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -194,6 +195,7 @@ public sealed class StaffManagementController(IMediator mediator) : ControllerBa
                 "StaffNotFound" => NotFound(result.Error),
                 "TargetAccountIsNotStaff" or "StaffManagementForbidden" =>
                     StatusCode(StatusCodes.Status403Forbidden, result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -225,13 +227,14 @@ public sealed class StaffManagementController(IMediator mediator) : ControllerBa
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<StaffPermissionsResponse>> AssignPermissions(
         Guid staffId,
         AssignStaffPermissionsRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new AssignStaffPermissionsCommand(staffId, request.PermissionIds),
+            new AssignStaffPermissionsCommand(staffId, request.PermissionIds, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -240,6 +243,7 @@ public sealed class StaffManagementController(IMediator mediator) : ControllerBa
             {
                 "StaffNotFound" or "PermissionNotFound" => NotFound(result.Error),
                 "PermissionInactive" => Conflict(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 "TargetAccountIsNotStaff" or "StaffManagementForbidden" =>
                     StatusCode(StatusCodes.Status403Forbidden, result.Error),
                 _ => BadRequest(result.Error)

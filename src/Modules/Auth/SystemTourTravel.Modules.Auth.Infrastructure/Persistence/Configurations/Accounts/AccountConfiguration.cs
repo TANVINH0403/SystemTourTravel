@@ -45,6 +45,10 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(account => account.IsDeleted)
             .IsRequired();
 
+        builder.Property(account => account.Version)
+            .HasDefaultValue(0)
+            .IsConcurrencyToken();
+
         builder.Property(account => account.DeletedAt)
             .HasColumnName("Deleted_At");
 

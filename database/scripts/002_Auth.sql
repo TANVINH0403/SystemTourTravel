@@ -12,6 +12,7 @@ CREATE TABLE dbo.Roles
     Description NVARCHAR(255) NULL,
     IsActive BIT NOT NULL,
     IsSystem BIT NOT NULL,
+    Version INT NOT NULL CONSTRAINT DF_Roles_Version DEFAULT (0),
 
     CONSTRAINT PK_Roles PRIMARY KEY (Id),
     CONSTRAINT UQ_Roles_Code UNIQUE (Code)
@@ -35,6 +36,7 @@ CREATE TABLE dbo.Permissions
     Description NVARCHAR(255) NULL,
     IsActive BIT NOT NULL,
     IsSystem BIT NOT NULL,
+    Version INT NOT NULL CONSTRAINT DF_Permissions_Version DEFAULT (0),
 
     CONSTRAINT PK_Permissions PRIMARY KEY (Id),
     CONSTRAINT UQ_Permissions_Code UNIQUE (Code)
@@ -80,6 +82,7 @@ CREATE TABLE dbo.Users
     Created_At DATETIME2(0) NOT NULL,
     Update_At DATETIME2(0) NULL,
     IsDeleted BIT NOT NULL,
+    Version INT NOT NULL CONSTRAINT DF_Users_Version DEFAULT (0),
     Deleted_At DATETIME2(0) NULL,
     DeletedByAccountId UNIQUEIDENTIFIER NULL,
     DeletionReason NVARCHAR(500) NULL,

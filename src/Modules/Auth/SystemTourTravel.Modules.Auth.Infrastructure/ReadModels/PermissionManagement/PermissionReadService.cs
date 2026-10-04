@@ -27,7 +27,8 @@ public sealed class PermissionReadService(string connectionString) : IPermission
                 permission.Group,
                 permission.Description,
                 permission.IsActive,
-                permission.IsSystem))
+                permission.IsSystem,
+                permission.Version))
             .ToArray();
     }
 }

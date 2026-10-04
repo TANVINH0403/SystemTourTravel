@@ -37,7 +37,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement
                 roleCodes.OrderBy(code => code).ToArray(),
                 directAccountPermissions.Select(permission => permission.PermissionId).OrderBy(permissionId => permissionId).ToArray(),
                 directPermissionCodes.OrderBy(code => code).ToArray(),
-                effectivePermissionCodes);
+                effectivePermissionCodes,
+                account.Version);
         }
     }
 

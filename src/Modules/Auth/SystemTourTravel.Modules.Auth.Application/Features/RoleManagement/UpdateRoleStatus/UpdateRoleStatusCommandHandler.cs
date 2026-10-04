@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 
@@ -21,6 +19,11 @@ public sealed class UpdateRoleStatusCommandHandler(
         if (role is null)
         {
             return Result<RoleResponse>.Failure("RoleNotFound", "Role was not found.");
+        }
+
+        if (role.Version != command.ExpectedVersion)
+        {
+            return Result<RoleResponse>.Failure("ConcurrencyConflict", "Role changed. Reload it before saving.");
         }
 
         if (command.IsActive is not bool isActive)
@@ -58,6 +61,7 @@ public sealed class UpdateRoleStatusCommandHandler(
             role.Description,
             role.IsActive,
             role.IsSystem,
-            permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray()));
+            permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray(),
+            role.Version));
     }
 }

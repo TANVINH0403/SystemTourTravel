@@ -16,5 +16,6 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.G
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<int> DirectPermissionIds,
     IReadOnlyCollection<string> DirectPermissions,
-    IReadOnlyCollection<string> EffectivePermissions);
+    IReadOnlyCollection<string> EffectivePermissions,
+    int Version = 0);
 }

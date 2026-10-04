@@ -14,7 +14,7 @@ public sealed class AccountStatusCommandValidatorTests
     [InlineData(AccountStatus.Locked)]
     public void UpdateAccountStatus_WithSupportedStatus_IsValid(AccountStatus status)
     {
-        var command = new UpdateAccountStatusCommand(Guid.NewGuid(), status);
+        var command = new UpdateAccountStatusCommand(Guid.NewGuid(), status, ExpectedVersion: 0);
 
         var result = new UpdateAccountStatusCommandValidator().Validate(command);
 
@@ -26,7 +26,7 @@ public sealed class AccountStatusCommandValidatorTests
     [InlineData((AccountStatus)99)]
     public void UpdateAccountStatus_WithUnsupportedStatus_IsInvalid(AccountStatus status)
     {
-        var command = new UpdateAccountStatusCommand(Guid.NewGuid(), status);
+        var command = new UpdateAccountStatusCommand(Guid.NewGuid(), status, ExpectedVersion: 0);
 
         var result = new UpdateAccountStatusCommandValidator().Validate(command);
 
@@ -38,7 +38,7 @@ public sealed class AccountStatusCommandValidatorTests
     [InlineData(AccountStatus.Locked)]
     public void UpdateStaffStatus_WithSupportedStatus_IsValid(AccountStatus status)
     {
-        var command = new UpdateStaffStatusCommand(Guid.NewGuid(), status);
+        var command = new UpdateStaffStatusCommand(Guid.NewGuid(), status, ExpectedVersion: 0);
 
         var result = new UpdateStaffStatusCommandValidator().Validate(command);
 
@@ -50,11 +50,27 @@ public sealed class AccountStatusCommandValidatorTests
     [InlineData((AccountStatus)99)]
     public void UpdateStaffStatus_WithUnsupportedStatus_IsInvalid(AccountStatus status)
     {
-        var command = new UpdateStaffStatusCommand(Guid.NewGuid(), status);
+        var command = new UpdateStaffStatusCommand(Guid.NewGuid(), status, ExpectedVersion: 0);
 
         var result = new UpdateStaffStatusCommandValidator().Validate(command);
 
         Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void UpdateAccountStatus_WithoutExpectedVersion_IsInvalid()
+    {
+        var command = new UpdateAccountStatusCommand(Guid.NewGuid(), AccountStatus.Locked);
+
+        Assert.False(new UpdateAccountStatusCommandValidator().Validate(command).IsValid);
+    }
+
+    [Fact]
+    public void UpdateStaffStatus_WithNegativeVersion_IsInvalid()
+    {
+        var command = new UpdateStaffStatusCommand(Guid.NewGuid(), AccountStatus.Locked, -1);
+
+        Assert.False(new UpdateStaffStatusCommandValidator().Validate(command).IsValid);
     }
 
     [Theory]

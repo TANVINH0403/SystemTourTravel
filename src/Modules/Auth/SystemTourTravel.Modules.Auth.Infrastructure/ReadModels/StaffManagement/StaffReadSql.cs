@@ -17,6 +17,7 @@ internal static class StaffReadSql
             u.Email,
             u.EmailVerified,
             u.Status,
+            u.Version,
             u.Created_At AS CreatedAt,
             u.Update_At AS UpdatedAt
         FROM dbo.Users u
@@ -36,6 +37,7 @@ internal static class StaffReadSql
             u.Email,
             u.EmailVerified,
             u.Status,
+            u.Version,
             u.Created_At AS CreatedAt,
             u.Update_At AS UpdatedAt
         FROM dbo.Users u

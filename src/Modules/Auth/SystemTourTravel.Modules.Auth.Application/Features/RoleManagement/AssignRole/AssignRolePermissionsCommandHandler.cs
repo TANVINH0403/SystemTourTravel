@@ -1,10 +1,8 @@
-using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 using SystemTourTravel.Modules.Auth.Domain.Accounts;
@@ -27,6 +25,11 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Assi
             if (role is null)
             {
                 return Result<RoleResponse>.Failure("RoleNotFound", "Role was not found.");
+            }
+
+            if (role.Version != command.ExpectedVersion)
+            {
+                return Result<RoleResponse>.Failure("ConcurrencyConflict", "Role changed. Reload it before saving.");
             }
 
             var permissionIds = command.PermissionIds
@@ -58,6 +61,7 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Assi
                 rolePermissionRepository.Add(RolePermission.Create(role.Id, permissionId, utcNow));
             }
 
+            role.AdvanceVersion();
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             return Result<RoleResponse>.Success(new RoleResponse(
@@ -67,7 +71,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Assi
                 role.Description,
                 role.IsActive,
                 role.IsSystem,
-                permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray()));
+                permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray(),
+                role.Version));
         }
     }
 

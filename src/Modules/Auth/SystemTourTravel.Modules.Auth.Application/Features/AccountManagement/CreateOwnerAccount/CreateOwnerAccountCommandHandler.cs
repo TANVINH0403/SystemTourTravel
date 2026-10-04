@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -57,6 +55,7 @@ public sealed class CreateOwnerAccountCommandHandler(
             account.Id,
             account.Email,
             [ownerRole.Code],
-            permissionCodes.OrderBy(code => code).ToArray()));
+            permissionCodes.OrderBy(code => code).ToArray(),
+            account.Version));
     }
 }

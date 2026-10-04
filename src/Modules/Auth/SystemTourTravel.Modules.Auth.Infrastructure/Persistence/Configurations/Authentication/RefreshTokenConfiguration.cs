@@ -32,10 +32,12 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
             .IsRequired();
 
         builder.Property(refreshToken => refreshToken.IsUsed)
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
 
         builder.Property(refreshToken => refreshToken.IsRevoked)
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
 
         builder.Property(refreshToken => refreshToken.ReplacedByTokenHash)
             .HasMaxLength(256)

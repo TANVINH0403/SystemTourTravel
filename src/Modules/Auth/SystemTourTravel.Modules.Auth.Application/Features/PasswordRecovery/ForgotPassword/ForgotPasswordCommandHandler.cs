@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Notifications;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;

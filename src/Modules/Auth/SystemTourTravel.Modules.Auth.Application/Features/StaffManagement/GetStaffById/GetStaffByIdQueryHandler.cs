@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.StaffManagement.GetStaffById;

@@ -1,4 +1,3 @@
-﻿using FluentValidation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,6 +19,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Upda
 
             RuleFor(command => command.Description)
                 .MaximumLength(255);
+
+            RuleFor(command => command.ExpectedVersion).NotNull().GreaterThanOrEqualTo(0);
         }
     }
 }

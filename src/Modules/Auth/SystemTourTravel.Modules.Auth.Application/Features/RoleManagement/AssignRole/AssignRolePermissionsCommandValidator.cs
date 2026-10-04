@@ -1,4 +1,3 @@
-﻿using FluentValidation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,6 +15,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Assi
 
             RuleFor(command => command.PermissionIds)
                 .NotNull();
+
+            RuleFor(command => command.ExpectedVersion).NotNull().GreaterThanOrEqualTo(0);
         }
     }
 }

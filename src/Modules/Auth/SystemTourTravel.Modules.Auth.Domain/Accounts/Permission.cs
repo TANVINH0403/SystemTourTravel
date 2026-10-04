@@ -30,6 +30,8 @@ public sealed class Permission
 
     public bool IsSystem { get; private set; }
 
+    public int Version { get; private set; }
+
     public static Permission Create(string code, string name, string group, string? description)
     {
         return new Permission(code, name, group, description);
@@ -40,11 +42,13 @@ public sealed class Permission
         Name = NormalizeName(name);
         Group = NormalizeGroup(group);
         Description = NormalizeDescription(description);
+        AdvanceVersion();
     }
 
     public void Activate()
     {
         IsActive = true;
+        AdvanceVersion();
     }
 
     public void Deactivate()
@@ -55,6 +59,12 @@ public sealed class Permission
         }
 
         IsActive = false;
+        AdvanceVersion();
+    }
+
+    public void AdvanceVersion()
+    {
+        Version = checked(Version + 1);
     }
 
     private static string NormalizeCode(string code)

@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
@@ -113,6 +111,7 @@ public sealed class GoogleLoginCommandHandler(
                 utcNow);
 
             externalLoginRepository.Add(externalLogin);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
         var roleCodes = await accountRoleRepository.GetRoleCodesByAccountIdAsync(account.Id, cancellationToken);

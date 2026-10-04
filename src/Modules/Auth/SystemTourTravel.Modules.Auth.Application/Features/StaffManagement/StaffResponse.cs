@@ -10,7 +10,8 @@ public sealed record StaffResponse(
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<int> DirectPermissionIds,
     IReadOnlyCollection<string> DirectPermissions,
-    IReadOnlyCollection<string> EffectivePermissions);
+    IReadOnlyCollection<string> EffectivePermissions,
+    int Version = 0);
 
 public sealed record PagedStaffResponse(
     int Page,

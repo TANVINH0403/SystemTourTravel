@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -15,6 +13,7 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.U
      IAccountRepository accountRepository,
      IAccountRoleRepository accountRoleRepository,
      IAccountPermissionRepository accountPermissionRepository,
+     IRefreshTokenRepository refreshTokenRepository,
      IUnitOfWork unitOfWork)
      : IRequestHandler<UpdateAccountStatusCommand, Result<AccountResponse>>
     {
@@ -50,11 +49,21 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.U
                     "Admin account status cannot be changed through this endpoint.");
             }
 
+            if (account.Version != command.ExpectedVersion)
+            {
+                return Result<AccountResponse>.Failure("ConcurrencyConflict", "Account changed. Reload it before saving.");
+            }
+
             var utcNow = DateTime.UtcNow;
 
             if (command.Status == AccountStatus.Locked)
             {
                 account.Lock(utcNow);
+                var activeTokens = await refreshTokenRepository.GetActiveByAccountIdAsync(account.Id, utcNow, cancellationToken);
+                foreach (var token in activeTokens)
+                {
+                    token.Revoke(utcNow);
+                }
             }
             else if (command.Status == AccountStatus.Active)
             {

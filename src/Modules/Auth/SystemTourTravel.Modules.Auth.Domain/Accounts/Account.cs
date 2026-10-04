@@ -41,6 +41,8 @@ public sealed class Account
 
     public DateTime? UpdatedAt { get; private set; }
 
+    public int Version { get; private set; }
+
     public bool IsDeleted { get; private set; }
 
     public DateTime? DeletedAt { get; private set; }
@@ -89,6 +91,7 @@ public sealed class Account
         }
 
         UpdatedAt = utcNow;
+        AdvanceVersion();
     }
 
     public void ChangePassword(string passwordHash, DateTime utcNow)
@@ -102,6 +105,7 @@ public sealed class Account
 
         PasswordHash = passwordHash;
         UpdatedAt = utcNow;
+        AdvanceVersion();
     }
 
     public void Lock(DateTime utcNow)
@@ -110,6 +114,7 @@ public sealed class Account
 
         Status = AccountStatus.Locked;
         UpdatedAt = utcNow;
+        AdvanceVersion();
     }
 
     public void Unlock(DateTime utcNow)
@@ -118,6 +123,7 @@ public sealed class Account
 
         Status = EmailVerified ? AccountStatus.Active : AccountStatus.PendingVerification;
         UpdatedAt = utcNow;
+        AdvanceVersion();
     }
 
     public void SoftDelete(Guid deletedByAccountId, string reason, DateTime utcNow)
@@ -149,6 +155,7 @@ public sealed class Account
         DeletionReason = normalizedReason;
         Status = AccountStatus.Locked;
         UpdatedAt = utcNow;
+        AdvanceVersion();
     }
 
     public void Restore(DateTime utcNow)
@@ -164,6 +171,12 @@ public sealed class Account
         DeletionReason = null;
         Status = AccountStatus.Locked;
         UpdatedAt = utcNow;
+        AdvanceVersion();
+    }
+
+    public void AdvanceVersion()
+    {
+        Version = checked(Version + 1);
     }
 
     public bool CanSignInWithPassword()

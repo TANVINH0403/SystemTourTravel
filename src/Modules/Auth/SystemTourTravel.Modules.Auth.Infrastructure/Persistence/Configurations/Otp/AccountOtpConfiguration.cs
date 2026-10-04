@@ -34,7 +34,11 @@ public sealed class AccountOtpConfiguration : IEntityTypeConfiguration<AccountOt
             .IsRequired();
 
         builder.Property(accountOtp => accountOtp.AttemptCount)
-            .IsRequired();
+            .IsRequired()
+            .IsConcurrencyToken();
+
+        builder.Property(accountOtp => accountOtp.UsedAt)
+            .IsConcurrencyToken();
 
         builder.Property(accountOtp => accountOtp.CreatedAt)
             .IsRequired();

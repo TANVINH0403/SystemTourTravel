@@ -7,6 +7,19 @@ namespace SystemTourTravel.Modules.Auth.Infrastructure.Persistence;
 public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options)
     : DbContext(options), IUnitOfWork
 {
+    public async Task<bool> TrySaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+
     public DbSet<Account> Accounts => Set<Account>();
 
     public DbSet<Role> Roles => Set<Role>();

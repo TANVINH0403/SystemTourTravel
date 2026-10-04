@@ -1,4 +1,5 @@
 using FluentValidation;
+using Microsoft.Data.SqlClient;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -7,10 +8,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Quartz;
 using StackExchange.Redis;
 using System.Text;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using SystemTourTravel.BuildingBlocks.Validation;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
@@ -45,10 +48,24 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddAuthModule(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+
+        if (!environment.IsDevelopment())
+        {
+            var sqlConnection = new SqlConnectionStringBuilder(connectionString);
+            var encryption = sqlConnection.Encrypt.ToString();
+            if (sqlConnection.TrustServerCertificate
+                || (!string.Equals(encryption, "True", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(encryption, "Mandatory", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(encryption, "Strict", StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new InvalidOperationException("SQL Server must use encrypted connections with certificate validation outside Development.");
+            }
+        }
 
         services.AddDbContext<AuthDbContext>(options => options.UseSqlServer(connectionString));
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
@@ -74,6 +91,12 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(jwtOptions.SecretKey) || jwtOptions.SecretKey.Length < 32)
         {
             throw new InvalidOperationException("JWT secret key must be at least 32 characters.");
+        }
+
+        if (!environment.IsDevelopment()
+            && jwtOptions.SecretKey.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("A production JWT secret key must be configured outside source control.");
         }
 
         if (jwtOptions.AccessTokenExpirationMinutes <= 0)
@@ -102,6 +125,42 @@ public static class DependencyInjection
                     IssuerSigningKey = signingKey,
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromMinutes(1)
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var accountIdValue = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                        var versionValue = context.Principal?.FindFirst(JwtTokenGenerator.AccountVersionClaim)?.Value;
+                        if (!Guid.TryParse(accountIdValue, out var accountId)
+                            || !int.TryParse(versionValue, out var version))
+                        {
+                            context.Fail("Access token is invalid.");
+                            return;
+                        }
+
+                        var accountRepository = context.HttpContext.RequestServices.GetRequiredService<IAccountRepository>();
+                        var account = await accountRepository.GetByIdAsync(
+                            accountId,
+                            context.HttpContext.RequestAborted);
+                        if (account is null || !account.CanSignIn() || account.Version != version)
+                        {
+                            context.Fail("Account is inactive or the access token was revoked.");
+                            return;
+                        }
+
+                        var tokenRoles = context.Principal!.FindAll(ClaimTypes.Role)
+                            .Select(claim => claim.Value)
+                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        var accountRoleRepository = context.HttpContext.RequestServices.GetRequiredService<IAccountRoleRepository>();
+                        var currentRoles = await accountRoleRepository.GetRoleCodesByAccountIdAsync(
+                            accountId,
+                            context.HttpContext.RequestAborted);
+                        if (!tokenRoles.IsSubsetOf(currentRoles.ToHashSet(StringComparer.OrdinalIgnoreCase)))
+                        {
+                            context.Fail("Account roles have changed.");
+                        }
+                    }
                 };
             });
 
@@ -208,10 +267,23 @@ public static class DependencyInjection
         if (smtpEmailOptions.Enabled)
         {
             ValidateSmtpEmailOptions(smtpEmailOptions);
+            if (!environment.IsDevelopment()
+                && (!smtpEmailOptions.EnableSsl
+                    || (!string.IsNullOrWhiteSpace(smtpEmailOptions.UserName)
+                        && string.IsNullOrWhiteSpace(smtpEmailOptions.Password))))
+            {
+                throw new InvalidOperationException("Production SMTP must use TLS and configured credentials.");
+            }
+
             services.AddScoped<IEmailVerificationSender, SmtpEmailVerificationSender>();
         }
         else
         {
+            if (!environment.IsDevelopment())
+            {
+                throw new InvalidOperationException("SMTP delivery must be enabled in production.");
+            }
+
             services.AddScoped<IEmailVerificationSender, LoggingEmailVerificationSender>();
         }
 
@@ -223,7 +295,8 @@ public static class DependencyInjection
         services
             .AddHealthChecks()
             .AddCheck<SmtpHealthCheck>("smtp")
-            .AddCheck<RedisTcpHealthCheck>("redis");
+            .AddCheck<RedisTcpHealthCheck>("redis")
+            .AddCheck<SqlHealthCheck>("sql");
 
 
         return services;
@@ -280,15 +353,6 @@ public static class DependencyInjection
 
     static string GetRateLimitPartitionKey(HttpContext httpContext)
     {
-        var forwardedFor = httpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-        if (!string.IsNullOrEmpty(forwardedFor))
-        {
-            // X-Forwarded-For có thể chứa chuỗi "IP_Client, IP_Proxy1, IP_Proxy2", lấy IP đầu tiên
-            return forwardedFor.Split(',')[0].Trim();
-        }
-
-        return httpContext.Connection.RemoteIpAddress?.ToString()
-            ?? httpContext.Request.Headers.Host.ToString()
-            ?? "anonymous";
+        return httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     }
 }
