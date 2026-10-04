@@ -1,4 +1,3 @@
-using FluentValidation;
 using SystemTourTravel.Modules.Auth.Application.Common.Auth;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.ForgotPassword;

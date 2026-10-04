@@ -40,5 +40,9 @@ public sealed class PermissionConfiguration : IEntityTypeConfiguration<Permissio
         builder.Property(permission => permission.IsSystem)
             .HasDefaultValue(false)
             .IsRequired();
+
+        builder.Property(permission => permission.Version)
+            .HasDefaultValue(0)
+            .IsConcurrencyToken();
     }
 }

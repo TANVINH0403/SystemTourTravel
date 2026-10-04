@@ -27,6 +27,8 @@ public sealed class Role
 
     public bool IsSystem { get; private set; }
 
+    public int Version { get; private set; }
+
     public static Role Create(string code, string roleName, string? description)
     {
         return new Role(code, roleName, description);
@@ -36,11 +38,13 @@ public sealed class Role
     {
         RoleName = NormalizeName(roleName);
         Description = NormalizeDescription(description);
+        AdvanceVersion();
     }
 
     public void Activate()
     {
         IsActive = true;
+        AdvanceVersion();
     }
 
     public void Deactivate()
@@ -51,6 +55,12 @@ public sealed class Role
         }
 
         IsActive = false;
+        AdvanceVersion();
+    }
+
+    public void AdvanceVersion()
+    {
+        Version = checked(Version + 1);
     }
 
     private static string NormalizeCode(string code)

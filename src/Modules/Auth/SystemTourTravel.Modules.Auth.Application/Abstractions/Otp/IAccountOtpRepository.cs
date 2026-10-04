@@ -12,7 +12,7 @@ public interface IAccountOtpRepository
 
     Task IncreaseAttemptAsync(AccountOtp accountOtp, CancellationToken cancellationToken);
 
-    Task MarkUsedAsync(AccountOtp accountOtp, DateTime utcNow, CancellationToken cancellationToken);
+    Task<bool> TryConsumeAsync(AccountOtp accountOtp, DateTime utcNow, CancellationToken cancellationToken);
 
     Task RevokeAllAsync(
         Guid accountId,

@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -14,6 +12,7 @@ public sealed class UpdateStaffStatusCommandHandler(
     IAccountRepository accountRepository,
     IAccountRoleRepository accountRoleRepository,
     IStaffReadService staffReadService,
+    IRefreshTokenRepository refreshTokenRepository,
     IUnitOfWork unitOfWork)
     : IRequestHandler<UpdateStaffStatusCommand, Result<StaffResponse>>
 {
@@ -43,11 +42,21 @@ public sealed class UpdateStaffStatusCommandHandler(
                 "Only staff accounts can be managed through this endpoint.");
         }
 
+        if (account.Version != command.ExpectedVersion)
+        {
+            return Result<StaffResponse>.Failure("ConcurrencyConflict", "Staff account changed. Reload it before saving.");
+        }
+
         var utcNow = DateTime.UtcNow;
 
         if (command.Status == AccountStatus.Locked)
         {
             account.Lock(utcNow);
+            var activeTokens = await refreshTokenRepository.GetActiveByAccountIdAsync(account.Id, utcNow, cancellationToken);
+            foreach (var token in activeTokens)
+            {
+                token.Revoke(utcNow);
+            }
         }
         else if (command.Status == AccountStatus.Active)
         {

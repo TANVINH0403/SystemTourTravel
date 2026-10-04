@@ -1,4 +1,3 @@
-using FluentValidation;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.AssignAccountRoles;
 
@@ -11,5 +10,7 @@ public sealed class AssignAccountRolesCommandValidator : AbstractValidator<Assig
 
         RuleFor(command => command.RoleIds)
             .NotNull();
+
+        RuleFor(command => command.ExpectedVersion).NotNull().GreaterThanOrEqualTo(0);
     }
 }

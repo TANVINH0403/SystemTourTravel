@@ -1,4 +1,3 @@
-using FluentValidation;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.UpdateRoleStatus;
 
@@ -11,5 +10,7 @@ public sealed class UpdateRoleStatusCommandValidator : AbstractValidator<UpdateR
 
         RuleFor(command => command.IsActive)
             .NotNull();
+
+        RuleFor(command => command.ExpectedVersion).NotNull().GreaterThanOrEqualTo(0);
     }
 }

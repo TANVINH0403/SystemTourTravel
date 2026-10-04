@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 
@@ -19,6 +17,11 @@ public sealed class UpdatePermissionStatusCommandHandler(
         if (permission is null)
         {
             return Result<PermissionResponse>.Failure("PermissionNotFound", "Permission was not found.");
+        }
+
+        if (permission.Version != command.ExpectedVersion)
+        {
+            return Result<PermissionResponse>.Failure("ConcurrencyConflict", "Permission changed. Reload it before saving.");
         }
 
         if (command.IsActive is not bool isActive)
@@ -53,6 +56,7 @@ public sealed class UpdatePermissionStatusCommandHandler(
             permission.Group,
             permission.Description,
             permission.IsActive,
-            permission.IsSystem));
+            permission.IsSystem,
+            permission.Version));
     }
 }

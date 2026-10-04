@@ -44,7 +44,7 @@ public sealed class AccessControlLifecycleTests
     [Fact]
     public void UpdateRoleStatus_WithoutStatus_IsInvalid()
     {
-        var command = new UpdateRoleStatusCommand(RoleId: 1, IsActive: null);
+        var command = new UpdateRoleStatusCommand(RoleId: 1, IsActive: null, ExpectedVersion: 0);
 
         var result = new UpdateRoleStatusCommandValidator().Validate(command);
 
@@ -54,7 +54,7 @@ public sealed class AccessControlLifecycleTests
     [Fact]
     public void UpdatePermissionStatus_WithoutStatus_IsInvalid()
     {
-        var command = new UpdatePermissionStatusCommand(PermissionId: 1, IsActive: null);
+        var command = new UpdatePermissionStatusCommand(PermissionId: 1, IsActive: null, ExpectedVersion: 0);
 
         var result = new UpdatePermissionStatusCommandValidator().Validate(command);
 

@@ -66,13 +66,14 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<PermissionResponse>> UpdatePermission(
         int permissionId,
         UpdatePermissionRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdatePermissionCommand(permissionId, request.Name, request.Group, request.Description),
+            new UpdatePermissionCommand(permissionId, request.Name, request.Group, request.Description, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -80,6 +81,7 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
             return result.Error?.Code switch
             {
                 "PermissionNotFound" => NotFound(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -100,7 +102,7 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdatePermissionStatusCommand(permissionId, request.IsActive),
+            new UpdatePermissionStatusCommand(permissionId, request.IsActive, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -109,6 +111,7 @@ public sealed class PermissionManagementController(IMediator mediator) : Control
             {
                 "PermissionNotFound" => NotFound(result.Error),
                 "SystemPermissionStatusProtected" => Conflict(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }

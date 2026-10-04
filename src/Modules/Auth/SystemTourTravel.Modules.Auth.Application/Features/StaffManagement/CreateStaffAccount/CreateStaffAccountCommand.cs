@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.StaffManagement.CreateStaffAccount;
 
@@ -15,4 +13,5 @@ public sealed record StaffAccountResponse(
     IReadOnlyCollection<string> Roles,
     IReadOnlyCollection<int> DirectPermissionIds,
     IReadOnlyCollection<string> DirectPermissions,
-    IReadOnlyCollection<string> EffectivePermissions);
+    IReadOnlyCollection<string> EffectivePermissions,
+    int Version = 0);

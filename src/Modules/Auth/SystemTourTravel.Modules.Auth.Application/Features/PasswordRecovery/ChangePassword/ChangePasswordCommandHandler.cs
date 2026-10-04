@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Accounts;
@@ -9,7 +7,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.PasswordRecovery.Ch
 public sealed class ChangePasswordCommandHandler(
     IAccountRepository accountRepository,
     IUnitOfWork unitOfWork,
-    IPasswordHasher passwordHasher)
+    IPasswordHasher passwordHasher,
+    IRefreshTokenRepository refreshTokenRepository)
     : IRequestHandler<ChangePasswordCommand, Result>
 {
     public async Task<Result> Handle(
@@ -29,7 +28,14 @@ public sealed class ChangePasswordCommandHandler(
             return Result.Failure("InvalidCurrentPassword", "Current password is incorrect.");
         }
 
-        account.ChangePassword(passwordHasher.Hash(command.NewPassword), DateTime.UtcNow);
+        var utcNow = DateTime.UtcNow;
+        account.ChangePassword(passwordHasher.Hash(command.NewPassword), utcNow);
+        var activeTokens = await refreshTokenRepository.GetActiveByAccountIdAsync(account.Id, utcNow, cancellationToken);
+        foreach (var token in activeTokens)
+        {
+            token.Revoke(utcNow);
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

@@ -168,13 +168,14 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AccountResponse>> UpdateAccountStatus(
         Guid accountId,
         UpdateAccountStatusRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new UpdateAccountStatusCommand(accountId, request.Status),
+            new UpdateAccountStatusCommand(accountId, request.Status, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -184,6 +185,7 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
                 "AccountNotFound" => NotFound(result.Error),
                 "OnlyAdminCanManageAccounts" or "CannotManageSelf" or "AdminAccountStatusProtected" =>
                     StatusCode(StatusCodes.Status403Forbidden, result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }
@@ -198,13 +200,14 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AccountRolesResponse>> AssignAccountRoles(
         Guid accountId,
         AssignAccountRolesRequest request,
         CancellationToken cancellationToken)
     {
         var result = await mediator.Send(
-            new AssignAccountRolesCommand(accountId, request.RoleIds),
+            new AssignAccountRolesCommand(accountId, request.RoleIds, request.ExpectedVersion),
             cancellationToken);
 
         if (!result.IsSuccess)
@@ -214,6 +217,7 @@ public sealed class AccountManagementController(IMediator mediator) : Controller
                 "AccountNotFound" => NotFound(result.Error),
                 "RoleNotFound" => NotFound(result.Error),
                 "RoleInactive" => Conflict(result.Error),
+                "ConcurrencyConflict" => Conflict(result.Error),
                 _ => BadRequest(result.Error)
             };
         }

@@ -6,6 +6,7 @@ internal sealed class StaffListRow
     public string Email { get; init; } = string.Empty;
     public bool EmailVerified { get; init; }
     public byte Status { get; init; }
+    public int Version { get; init; }
     public DateTime CreatedAt { get; init; }
     public DateTime? UpdatedAt { get; init; }
 }

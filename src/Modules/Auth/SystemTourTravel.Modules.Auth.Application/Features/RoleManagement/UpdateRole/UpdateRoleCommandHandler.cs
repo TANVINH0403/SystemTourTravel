@@ -1,10 +1,8 @@
-﻿using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 
@@ -28,6 +26,11 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Upda
                 return Result<RoleResponse>.Failure("RoleNotFound", "Role was not found.");
             }
 
+            if (role.Version != command.ExpectedVersion)
+            {
+                return Result<RoleResponse>.Failure("ConcurrencyConflict", "Role changed. Reload it before saving.");
+            }
+
             role.Update(command.RoleName, command.Description);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -43,7 +46,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.RoleManagement.Upda
                 role.Description,
                 role.IsActive,
                 role.IsSystem,
-                permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray()));
+                permissions.Select(permission => permission.Code).OrderBy(code => code).ToArray(),
+                role.Version));
         }
     }
 }

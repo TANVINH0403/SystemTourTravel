@@ -7,4 +7,5 @@ public sealed record AccountListItemResponse(
     string Status,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
-    IReadOnlyCollection<string> Roles);
+    IReadOnlyCollection<string> Roles,
+    int Version = 0);

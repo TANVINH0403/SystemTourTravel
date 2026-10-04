@@ -2,4 +2,5 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.A
 
 public sealed record AccountRolesResponse(
     Guid AccountId,
-    IReadOnlyCollection<string> Roles);
+    IReadOnlyCollection<string> Roles,
+    int Version = 0);

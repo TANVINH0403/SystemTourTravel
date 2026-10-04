@@ -11,6 +11,26 @@ public sealed class RedisAccountOtpRepository(
     IConnectionMultiplexer connectionMultiplexer,
     IOptions<RedisOptions> options) : IAccountOtpRepository
 {
+    private const string IncreaseAttemptScript = """
+        local raw = redis.call('GET', KEYS[1])
+        if not raw then return 0 end
+        local payload = cjson.decode(raw)
+        if payload.id ~= ARGV[1] then return 0 end
+        local ttl = redis.call('PTTL', KEYS[1])
+        if ttl <= 0 then return 0 end
+        payload.attemptCount = payload.attemptCount + 1
+        redis.call('PSETEX', KEYS[1], ttl, cjson.encode(payload))
+        return 1
+        """;
+
+    private const string ConsumeScript = """
+        local raw = redis.call('GET', KEYS[1])
+        if not raw then return 0 end
+        local payload = cjson.decode(raw)
+        if payload.id ~= ARGV[1] or payload.codeHash ~= ARGV[2] then return 0 end
+        return redis.call('DEL', KEYS[1])
+        """;
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IDatabase _database = connectionMultiplexer.GetDatabase();
     private readonly RedisOptions _options = options.Value;
@@ -73,23 +93,20 @@ public sealed class RedisAccountOtpRepository(
 
     public async Task IncreaseAttemptAsync(AccountOtp accountOtp, CancellationToken cancellationToken)
     {
-        accountOtp.IncreaseAttempt();
-
-        var ttl = accountOtp.ExpiresAt - DateTime.UtcNow;
-
-        if (ttl <= TimeSpan.Zero)
-        {
-            await _database.KeyDeleteAsync(GetOtpKey(accountOtp.Email, accountOtp.Purpose));
-            return;
-        }
-
-        await SaveAsync(accountOtp, ttl);
+        await _database.ScriptEvaluateAsync(
+            IncreaseAttemptScript,
+            [GetOtpKey(accountOtp.Email, accountOtp.Purpose)],
+            [accountOtp.Id.ToString("D")]);
     }
 
-    public async Task MarkUsedAsync(AccountOtp accountOtp, DateTime utcNow, CancellationToken cancellationToken)
+    public async Task<bool> TryConsumeAsync(AccountOtp accountOtp, DateTime utcNow, CancellationToken cancellationToken)
     {
-        accountOtp.MarkUsed(utcNow);
-        await _database.KeyDeleteAsync(GetOtpKey(accountOtp.Email, accountOtp.Purpose));
+        var result = await _database.ScriptEvaluateAsync(
+            ConsumeScript,
+            [GetOtpKey(accountOtp.Email, accountOtp.Purpose)],
+            [accountOtp.Id.ToString("D"), accountOtp.CodeHash]);
+
+        return (long)result == 1;
     }
 
     public async Task RevokeAllAsync(

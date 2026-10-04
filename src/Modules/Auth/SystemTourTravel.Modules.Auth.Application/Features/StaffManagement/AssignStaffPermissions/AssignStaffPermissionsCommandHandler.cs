@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -44,6 +42,11 @@ public sealed class AssignStaffPermissionsCommandHandler(
                 "Permissions can only be assigned directly to staff accounts.");
         }
 
+        if (account.Version != command.ExpectedVersion)
+        {
+            return Result<StaffPermissionsResponse>.Failure("ConcurrencyConflict", "Staff account changed. Reload it before saving.");
+        }
+
         var permissionIds = command.PermissionIds
             .Where(permissionId => permissionId > 0)
             .Distinct()
@@ -82,6 +85,7 @@ public sealed class AssignStaffPermissionsCommandHandler(
             accountPermissionRepository.Add(AccountPermission.Create(account.Id, permissionId, utcNow));
         }
 
+        account.AdvanceVersion();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var rolePermissionCodes = await accountRoleRepository.GetPermissionCodesByAccountIdAsync(account.Id, cancellationToken);
@@ -91,6 +95,7 @@ public sealed class AssignStaffPermissionsCommandHandler(
             account.Id,
             permissionIds.OrderBy(permissionId => permissionId).ToArray(),
             directPermissionCodes,
-            rolePermissionCodes.Concat(directPermissionCodes).Distinct().OrderBy(code => code).ToArray()));
+            rolePermissionCodes.Concat(directPermissionCodes).Distinct().OrderBy(code => code).ToArray(),
+            account.Version));
     }
 }

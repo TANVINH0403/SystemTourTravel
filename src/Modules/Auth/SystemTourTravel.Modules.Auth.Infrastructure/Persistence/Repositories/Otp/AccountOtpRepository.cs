@@ -22,16 +22,19 @@ public sealed class AccountOtpRepository(AuthDbContext dbContext) : IAccountOtpR
         return Task.CompletedTask;
     }
     
-    public Task IncreaseAttemptAsync(AccountOtp accountOtp, CancellationToken cancellationToken)
+    public async Task IncreaseAttemptAsync(AccountOtp accountOtp, CancellationToken cancellationToken)
     {
-        accountOtp.IncreaseAttempt();
-        return Task.CompletedTask;
+        await dbContext.AccountOtps
+            .Where(otp => otp.Id == accountOtp.Id && otp.UsedAt == null && otp.ExpiresAt > DateTime.UtcNow)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(otp => otp.AttemptCount, otp => otp.AttemptCount + 1),
+                cancellationToken);
     }
 
-    public Task MarkUsedAsync(AccountOtp accountOtp, DateTime utcNow, CancellationToken cancellationToken)
+    public Task<bool> TryConsumeAsync(AccountOtp accountOtp, DateTime utcNow, CancellationToken cancellationToken)
     {
         accountOtp.MarkUsed(utcNow);
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public async Task RevokeAllAsync(

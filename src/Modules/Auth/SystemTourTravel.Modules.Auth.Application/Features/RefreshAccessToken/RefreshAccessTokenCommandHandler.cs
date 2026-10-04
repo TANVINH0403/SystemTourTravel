@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -36,7 +34,7 @@ public sealed class RefreshAccessTokenCommandHandler(
 
         var account = await accountRepository.GetByIdAsync(currentRefreshToken.AccountId, cancellationToken);
 
-        if (account is null || !account.CanSignInWithPassword())
+        if (account is null || !account.CanSignIn())
         {
             return Result<AuthTokenResponse>.Failure("RefreshTokenInvalid", "Refresh token is invalid or expired.");
         }
@@ -56,7 +54,10 @@ public sealed class RefreshAccessTokenCommandHandler(
 
         currentRefreshToken.MarkUsed(newRefreshTokenValue.TokenHash);
         refreshTokenRepository.Add(newRefreshToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (!await unitOfWork.TrySaveChangesAsync(cancellationToken))
+        {
+            return Result<AuthTokenResponse>.Failure("RefreshTokenInvalid", "Refresh token is invalid or expired.");
+        }
 
         return Result<AuthTokenResponse>.Success(new AuthTokenResponse(
             account.Id,

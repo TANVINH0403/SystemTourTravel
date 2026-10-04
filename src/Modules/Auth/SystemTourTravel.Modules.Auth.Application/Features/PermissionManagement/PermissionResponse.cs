@@ -13,6 +13,7 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagemen
         string Group,
         string? Description,
         bool IsActive,
-        bool IsSystem);
+    bool IsSystem,
+    int Version = 0);
 
 }

@@ -119,6 +119,7 @@ public sealed class StaffReadService(string connectionString) : IStaffReadServic
                 .Select(item => item.Code)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(code => code)
-                .ToArray());
+                .ToArray(),
+            row.Version);
     }
 }

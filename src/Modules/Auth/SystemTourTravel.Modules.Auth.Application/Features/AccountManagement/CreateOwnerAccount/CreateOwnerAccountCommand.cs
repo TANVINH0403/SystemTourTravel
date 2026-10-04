@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.AccountManagement.CreateOwnerAccount;
 
@@ -12,4 +10,5 @@ public sealed record OwnerAccountResponse(
     Guid AccountId,
     string Email,
     IReadOnlyCollection<string> Roles,
-    IReadOnlyCollection<string> EffectivePermissions);
+    IReadOnlyCollection<string> EffectivePermissions,
+    int Version = 0);

@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -45,6 +43,11 @@ public sealed class AssignAccountRolesCommandHandler(
                 "Admin and owner roles cannot be changed through the general role endpoint.");
         }
 
+        if (account.Version != command.ExpectedVersion)
+        {
+            return Result<AccountRolesResponse>.Failure("ConcurrencyConflict", "Account changed. Reload it before saving.");
+        }
+
         var roleIds = command.RoleIds
             .Where(roleId => roleId > 0)
             .Distinct()
@@ -85,10 +88,12 @@ public sealed class AssignAccountRolesCommandHandler(
             accountRoleRepository.Add(AccountRole.Create(account.Id, roleId, utcNow));
         }
 
+        account.AdvanceVersion();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result<AccountRolesResponse>.Success(new AccountRolesResponse(
             account.Id,
-            roles.Select(role => role.Code).OrderBy(code => code).ToArray()));
+            roles.Select(role => role.Code).OrderBy(code => code).ToArray(),
+            account.Version));
     }
 }

@@ -82,6 +82,7 @@ public sealed class AccountReadService(string connectionString) : IAccountReadSe
             ((AccountStatus)row.Status).ToString(),
             row.CreatedAt,
             row.UpdatedAt,
-            roles.Select(item => item.Code).OrderBy(code => code).ToArray());
+            roles.Select(item => item.Code).OrderBy(code => code).ToArray(),
+            row.Version);
     }
 }

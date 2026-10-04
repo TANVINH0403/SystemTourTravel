@@ -6,4 +6,5 @@ namespace SystemTourTravel.Modules.Auth.Presentation.Requests.AccountManagement;
 
 public sealed record UpdateAccountStatusRequest(
     [property: JsonConverter(typeof(AccountStatusJsonConverter))]
-    AccountStatus Status);
+    AccountStatus Status,
+    int? ExpectedVersion);

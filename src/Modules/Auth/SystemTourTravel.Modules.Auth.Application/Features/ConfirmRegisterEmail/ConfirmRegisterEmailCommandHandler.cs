@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Monitoring;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Otp;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -33,7 +31,7 @@ public sealed class ConfirmRegisterEmailCommandHandler(
         if (!otpHasher.Verify(command.OtpCode, otp.CodeHash))
         {
             await accountOtpRepository.IncreaseAttemptAsync(otp, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.TrySaveChangesAsync(cancellationToken);
             authMonitoringService.RecordSuspiciousLogin(email, "register_otp_verify_failed");
 
             return Result<ConfirmRegisterEmailResponse>.Failure("OtpInvalidOrExpired", "OTP is invalid or expired.");
@@ -51,10 +49,16 @@ public sealed class ConfirmRegisterEmailCommandHandler(
             return Result<ConfirmRegisterEmailResponse>.Failure("AccountNotFound", "Account was not found.");
         }
 
-        account.ConfirmEmail(utcNow);
-        await accountOtpRepository.MarkUsedAsync(otp, utcNow, cancellationToken);
+        if (!await accountOtpRepository.TryConsumeAsync(otp, utcNow, cancellationToken))
+        {
+            return Result<ConfirmRegisterEmailResponse>.Failure("OtpInvalidOrExpired", "OTP is invalid or expired.");
+        }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        account.ConfirmEmail(utcNow);
+        if (!await unitOfWork.TrySaveChangesAsync(cancellationToken))
+        {
+            return Result<ConfirmRegisterEmailResponse>.Failure("OtpInvalidOrExpired", "OTP is invalid or expired.");
+        }
 
         return Result<ConfirmRegisterEmailResponse>.Success(new ConfirmRegisterEmailResponse(account.Id, account.Email));
     }

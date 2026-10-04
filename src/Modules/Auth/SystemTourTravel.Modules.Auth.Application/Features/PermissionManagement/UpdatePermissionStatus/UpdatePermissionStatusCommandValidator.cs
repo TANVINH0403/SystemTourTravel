@@ -1,4 +1,3 @@
-using FluentValidation;
 
 namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagement.UpdatePermissionStatus;
 
@@ -11,5 +10,7 @@ public sealed class UpdatePermissionStatusCommandValidator : AbstractValidator<U
 
         RuleFor(command => command.IsActive)
             .NotNull();
+
+        RuleFor(command => command.ExpectedVersion).NotNull().GreaterThanOrEqualTo(0);
     }
 }

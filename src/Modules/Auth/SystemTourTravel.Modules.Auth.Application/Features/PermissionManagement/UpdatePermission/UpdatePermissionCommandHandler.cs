@@ -1,10 +1,8 @@
-﻿using MediatR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
 
@@ -26,6 +24,11 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagemen
                 return Result<PermissionResponse>.Failure("PermissionNotFound", "Permission was not found.");
             }
 
+            if (permission.Version != command.ExpectedVersion)
+            {
+                return Result<PermissionResponse>.Failure("ConcurrencyConflict", "Permission changed. Reload it before saving.");
+            }
+
             permission.Update(command.Name, command.Group, command.Description);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -36,7 +39,8 @@ namespace SystemTourTravel.Modules.Auth.Application.Features.PermissionManagemen
                 permission.Group,
                 permission.Description,
                 permission.IsActive,
-                permission.IsSystem));
+                permission.IsSystem,
+                permission.Version));
         }
     }
 }

@@ -33,7 +33,8 @@ public sealed class RoleReadService(string connectionString) : IRoleReadService
                 permissions[role.Id]
                     .Select(permission => permission.Code)
                     .OrderBy(code => code)
-                    .ToArray()))
+                    .ToArray(),
+                role.Version))
             .ToArray();
     }
 }

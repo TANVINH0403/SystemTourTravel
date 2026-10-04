@@ -3,4 +3,5 @@ namespace SystemTourTravel.Modules.Auth.Presentation.Requests.PermissionManageme
 public sealed record UpdatePermissionRequest(
     string Name,
     string Group,
-    string? Description);
+    string? Description,
+    int? ExpectedVersion);

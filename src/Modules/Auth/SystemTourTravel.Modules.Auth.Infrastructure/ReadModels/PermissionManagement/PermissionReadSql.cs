@@ -10,7 +10,8 @@ internal static class PermissionReadSql
             p.[Group],
             p.Description,
             p.IsActive,
-            p.IsSystem
+            p.IsSystem,
+            p.Version
         FROM dbo.Permissions p
         WHERE @IncludeInactive = 1 OR p.IsActive = 1
         ORDER BY p.[Group], p.Code;

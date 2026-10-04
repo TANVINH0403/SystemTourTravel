@@ -1,5 +1,3 @@
-using MediatR;
-using SystemTourTravel.BuildingBlocks.Results;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.AccessControl;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.Auth.Application.Abstractions.Persistence;
@@ -98,6 +96,7 @@ public sealed class CreateStaffAccountCommandHandler(
             [staffRole.Code],
             permissionIds.OrderBy(permissionId => permissionId).ToArray(),
             directPermissionCodes,
-            rolePermissionCodes.Concat(directPermissionCodes).Distinct().OrderBy(code => code).ToArray()));
+            rolePermissionCodes.Concat(directPermissionCodes).Distinct().OrderBy(code => code).ToArray(),
+            account.Version));
     }
 }

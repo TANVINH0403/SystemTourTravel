@@ -44,6 +44,7 @@ public sealed class AccountDetailsReadService(string connectionString) : IAccoun
                 .Select(item => item.Code)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(code => code)
-                .ToArray());
+                .ToArray(),
+            account.Version);
     }
 }

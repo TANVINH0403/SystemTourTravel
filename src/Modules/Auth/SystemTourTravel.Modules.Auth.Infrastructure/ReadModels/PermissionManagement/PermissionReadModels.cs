@@ -9,4 +9,5 @@ internal sealed class PermissionListRow
     public string? Description { get; init; }
     public bool IsActive { get; init; }
     public bool IsSystem { get; init; }
+    public int Version { get; init; }
 }
