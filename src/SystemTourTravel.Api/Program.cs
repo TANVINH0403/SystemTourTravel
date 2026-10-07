@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
 using System.Threading.RateLimiting;
 using SystemTourTravel.Modules.Auth.Infrastructure;
+using SystemTourTravel.Modules.User.Infrastructure;
+using SystemTourTravel.Modules.User.Presentation;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().AddUserPresentation();
 builder.Services.AddAuthorization();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -38,6 +40,7 @@ if (allowedOrigins.Length > 0)
 }
 
 builder.Services.AddAuthModule(builder.Configuration, builder.Environment);
+builder.Services.AddUserModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -113,5 +116,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
 
 
