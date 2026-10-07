@@ -9,14 +9,14 @@ Chỉ đánh dấu hoàn tất khi có bằng chứng. Kế hoạch không tự 
 ## Mục tiêu và trạng thái
 
 Ngày setup: 2026-10-06. Auth hoàn thành theo xác nhận của người dùng.
-Mục tiêu hiện tại: thực hiện M2 profile tự phục vụ trên bộ khung User trong thư mục gốc.
-Phạm vi được giao: triển khai backend M2 và test liên quan; không đổi frontend hoặc schema database. Người dùng sẽ tự restore/build/test.
+Mục tiêu hiện tại: thực hiện M3 quản lý Passenger của account hiện tại.
+Phạm vi được giao: triển khai backend M3 và test liên quan; không đổi frontend hoặc schema database. Người dùng sẽ tự restore/build/test.
 
 - [x] Khảo sát kiến trúc, schema User, điểm tích hợp Auth và test hiện có.
 - [x] Soạn AGENTS.md, PLANS.md và ba skill của repository.
 - [x] M1: dựng bộ khung và đề xuất contract theo phạm vi được giao; các mặc định liên quan M2 đã được chốt khi triển khai.
-- [ ] M2: hồ sơ khách hàng tự phục vụ — code và test đã viết, chờ người dùng build/test để xác nhận hoàn tất.
-- [ ] M3: quản lý hành khách của tài khoản.
+- [ ] M2: hồ sơ khách hàng tự phục vụ — người dùng báo build thành công ngày 2026-10-07; chưa có báo cáo test M2.
+- [ ] M3: quản lý hành khách của tài khoản — code và test đã viết, chờ người dùng build/test để xác nhận hoàn tất.
 - [ ] M4: quản trị khách hàng nếu nằm trong phạm vi được giao.
 - [ ] M5: kiểm chứng tích hợp và bàn giao module.
 
@@ -129,9 +129,12 @@ xử lý profile vắng và số giấy tờ trùng theo contract, không trả 
 
 ## M3 — Passengers
 
-Đề xuất danh sách, chi tiết, tạo, sửa và soft delete hành khách của account hiện tại.
-Mọi truy vấn/ghi theo ID phải kiểm tra đồng thời UserId và trạng thái IsDeleted; giới hạn kích thước danh sách.
-Không dùng global query filter EF làm bảo vệ duy nhất vì Dapper không tự áp dụng filter.
+Trạng thái ngày 2026-10-07: đã viết implementation và test; chưa restore/build/test M3 theo yêu cầu người dùng.
+
+Đã triển khai danh sách phân trang, chi tiết, tạo, sửa và soft delete hành khách của account hiện tại.
+Mọi truy vấn/ghi theo ID kiểm tra đồng thời UserId và trạng thái IsDeleted; pageSize tối đa 100.
+Dapper lọc soft delete tường minh, EF write lọc owner và bản ghi hoạt động; không thêm global query filter hoặc script database.
+Contract chi tiết nằm trong `src/Modules/User/PASSENGER_CONTRACT.md`.
 
 Hoàn tất khi test chứng minh cách ly dữ liệu giữa hai account, bản ghi xóa không xuất hiện, timestamp đúng mapping,
 validation phù hợp SQL và hành vi xóa lặp được định nghĩa rõ.

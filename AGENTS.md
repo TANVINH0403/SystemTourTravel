@@ -13,7 +13,7 @@
 
 - Host: `src/SystemTourTravel.Api`, composition root tại `Program.cs`.
 - Module mẫu: `src/Modules/Auth/SystemTourTravel.Modules.Auth.{Domain,Application,Infrastructure,Contracts,Presentation}`.
-- User: `src/Modules/User/SystemTourTravel.Modules.User.*`; M2 đã triển khai API profile tự phục vụ, đang chờ build/test. Contract tại `src/Modules/User/PROFILE_CONTRACT.md`.
+- User: `src/Modules/User/SystemTourTravel.Modules.User.*`; M2 có profile tự phục vụ và M3 có quản lý Passenger. Contract tại `PROFILE_CONTRACT.md` và `PASSENGER_CONTRACT.md` trong module User.
 - Shared: `src/Shared/SystemTourTravel.SharedKernel` và `SystemTourTravel.BuildingBlocks`.
 - SQL Server: script có thứ tự trong `database/scripts`; schema User tại `003_User.sql`.
 - Test hiện có: `tests/SystemTourTravel.Modules.Auth.Tests` và `tests/SystemTourTravel.Modules.User.Tests` (xUnit).

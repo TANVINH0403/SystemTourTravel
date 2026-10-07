@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SystemTourTravel.BuildingBlocks.Validation;
 using SystemTourTravel.Modules.User.Application.Abstractions.Authentication;
+using SystemTourTravel.Modules.User.Application.Abstractions.Passengers;
 using SystemTourTravel.Modules.User.Application.Abstractions.Profiles;
 using SystemTourTravel.Modules.User.Infrastructure.Authentication;
 using SystemTourTravel.Modules.User.Infrastructure.Persistence;
@@ -28,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserContext, HttpCurrentUserContext>();
         services.AddScoped<ICustomerProfileWriter, CustomerProfileWriter>();
         services.AddScoped<ICustomerProfileReadService>(_ => new CustomerProfileReadService(connectionString));
+        services.AddScoped<IPassengerWriter, PassengerWriter>();
+        services.AddScoped<IPassengerReadService>(_ => new PassengerReadService(connectionString));
 
         var applicationAssembly = typeof(ICurrentUserContext).Assembly;
         services.AddMediatR(options => options.RegisterServicesFromAssembly(applicationAssembly));
