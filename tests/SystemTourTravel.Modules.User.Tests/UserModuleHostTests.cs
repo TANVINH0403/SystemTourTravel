@@ -22,6 +22,7 @@ using SystemTourTravel.Modules.Auth.Presentation.Controllers;
 using SystemTourTravel.Modules.User.Application.Abstractions.Authentication;
 using SystemTourTravel.Modules.User.Infrastructure;
 using SystemTourTravel.Modules.User.Infrastructure.Persistence;
+using SystemTourTravel.Modules.User.Domain.Passengers;
 using SystemTourTravel.Modules.User.Domain.Profiles;
 using SystemTourTravel.Modules.User.Presentation.Controllers;
 using Xunit;
@@ -32,7 +33,7 @@ namespace SystemTourTravel.Modules.User.Tests;
 public sealed class UserModuleHostTests(UserApiFactory factory) : IClassFixture<UserApiFactory>
 {
     [Fact]
-    public async Task Real_host_resolves_modules_and_exposes_profile_endpoints()
+    public async Task Real_host_resolves_modules_and_exposes_user_endpoints()
     {
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
@@ -42,6 +43,7 @@ public sealed class UserModuleHostTests(UserApiFactory factory) : IClassFixture<
         var context = services.GetRequiredService<UserDbContext>();
         Assert.Equal("Microsoft.EntityFrameworkCore.SqlServer", context.Database.ProviderName);
         Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType == typeof(CustomerProfile));
+        Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType == typeof(Passenger));
         Assert.Null(services.GetRequiredService<ICurrentUserContext>().AccountId);
         Assert.IsType<RegisterCommandHandler>(services.GetRequiredService<IRequestHandler<RegisterCommand, Result<RegisterResponse>>>());
         Assert.Contains(services.GetServices<IValidator<RegisterCommand>>(), validator => validator is RegisterCommandValidator);
@@ -52,11 +54,14 @@ public sealed class UserModuleHostTests(UserApiFactory factory) : IClassFixture<
         parts.PopulateFeature(controllers);
         Assert.Contains(controllers.Controllers, controller => controller.AsType() == typeof(AuthController));
         Assert.Contains(controllers.Controllers, controller => controller.AsType() == typeof(ProfileController));
+        Assert.Contains(controllers.Controllers, controller => controller.AsType() == typeof(PassengersController));
 
         using var swagger = JsonDocument.Parse(await client.GetStringAsync("/swagger/v1/swagger.json"));
         var paths = swagger.RootElement.GetProperty("paths").EnumerateObject().Select(property => property.Name).ToArray();
         Assert.Contains(paths, path => path.StartsWith("/api/v1/auth/", StringComparison.Ordinal));
         Assert.Contains("/api/v1/users/me/profile", paths);
+        Assert.Contains("/api/v1/users/me/passengers", paths);
+        Assert.Contains("/api/v1/users/me/passengers/{passengerId}", paths);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v1/users/me/profile")).StatusCode);
         var putResponse = await client.PutAsJsonAsync("/api/v1/users/me/profile", new
@@ -65,9 +70,22 @@ public sealed class UserModuleHostTests(UserApiFactory factory) : IClassFixture<
         });
         Assert.Equal(HttpStatusCode.Unauthorized, putResponse.StatusCode);
 
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            (await client.GetAsync("/api/v1/users/me/passengers")).StatusCode);
+        var createPassengerResponse = await client.PostAsJsonAsync("/api/v1/users/me/passengers", new
+        {
+            fullName = "Test Passenger"
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, createPassengerResponse.StatusCode);
+
         var authorize = Assert.Single(typeof(ProfileController).GetCustomAttributes(typeof(AuthorizeAttribute), true)
             .Cast<AuthorizeAttribute>());
         Assert.Equal("CUSTOMER", authorize.Roles);
+        var passengerAuthorize = Assert.Single(
+            typeof(PassengersController).GetCustomAttributes(typeof(AuthorizeAttribute), true)
+                .Cast<AuthorizeAttribute>());
+        Assert.Equal("CUSTOMER", passengerAuthorize.Roles);
     }
 
     [Fact]
