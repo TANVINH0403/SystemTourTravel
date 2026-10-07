@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using Quartz;
@@ -291,7 +292,7 @@ public static class DependencyInjection
             configuration.RegisterServicesFromAssembly(typeof(RegisterCommand).Assembly));
 
         services.AddValidatorsFromAssembly(typeof(RegisterCommand).Assembly);
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.TryAddEnumerable(ServiceDescriptor.Transient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>)));
         services
             .AddHealthChecks()
             .AddCheck<SmtpHealthCheck>("smtp")

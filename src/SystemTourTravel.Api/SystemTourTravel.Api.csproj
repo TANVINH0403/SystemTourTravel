@@ -16,6 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Modules\Auth\SystemTourTravel.Modules.Auth.Infrastructure\SystemTourTravel.Modules.Auth.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Auth\SystemTourTravel.Modules.Auth.Presentation\SystemTourTravel.Modules.Auth.Presentation.csproj" />
+    <ProjectReference Include="..\Modules\User\SystemTourTravel.Modules.User.Infrastructure\SystemTourTravel.Modules.User.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\User\SystemTourTravel.Modules.User.Presentation\SystemTourTravel.Modules.User.Presentation.csproj" />
   </ItemGroup>
 
 </Project>
